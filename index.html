@@ -1866,10 +1866,44 @@
     return;
   }
 
-  // 向当前接管的 SW 查询缓存版本
+  // 兜底一：直接读 Cache Storage 里的缓存名（旧版 SW 不认消息也能显示）
+  function cacheVersion() {
+    if (!('caches' in window)) return Promise.resolve('');
+    return caches.keys().then(function (keys) {
+      let best = 0;
+      keys.forEach(function (k) {
+        const m = /^kousuan-v(\d+)$/.exec(k);
+        if (m) best = Math.max(best, parseInt(m[1], 10));
+      });
+      return best ? 'v' + best : '';
+    }).catch(function () { return ''; });
+  }
+
+  // 兜底二：读服务器上的 sw.js，判断是否有待生效的新版本
+  function serverVersion() {
+    return fetch('./sw.js', { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        const m = /CACHE_NAME\s*=\s*['"]kousuan-(v\d+)['"]/.exec(txt);
+        return m ? m[1] : '';
+      })
+      .catch(function () { return ''; });
+  }
+
+  function showFallback() {
+    Promise.all([cacheVersion(), serverVersion()]).then(function (res) {
+      const cur = res[0];
+      const srv = res[1];
+      if (!cur) { setLabel(srv ? 'SW ' + srv + ' 待生效' : 'SW 版本未知'); return; }
+      if (srv && srv !== cur) { setLabel('SW ' + cur + ' → ' + srv); return; }
+      setLabel('SW ' + cur);
+    });
+  }
+
+  // 先问当前接管的 SW；旧版 SW 不认这条消息时走兜底
   function showVersion() {
     const sw = navigator.serviceWorker.controller;
-    if (!sw) { setLabel('SW 未接管'); return; }
+    if (!sw) { setLabel('SW 未接管'); showFallback(); return; }
 
     let replied = false;
     function onMessage(e) {
@@ -1880,17 +1914,20 @@
     }
 
     navigator.serviceWorker.addEventListener('message', onMessage);
-    sw.postMessage({ type: 'GET_VERSION' });
+    try { sw.postMessage({ type: 'GET_VERSION' }); } catch (err) { /* ignore */ }
 
     setTimeout(function () {
       if (replied) return;
       navigator.serviceWorker.removeEventListener('message', onMessage);
-      setLabel('SW 无响应');
-    }, 1500);
+      showFallback();
+    }, 1200);
   }
 
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.register('./sw.js').then(function (reg) {
+      // 强制检查更新（绕过 HTTP 缓存），让旧版 SW 尽快升级
+      if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+    }).catch(function () {});
     navigator.serviceWorker.addEventListener('controllerchange', showVersion);
     setTimeout(showVersion, 300);
   });
