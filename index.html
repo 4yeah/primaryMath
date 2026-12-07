@@ -40,6 +40,10 @@
   .logo { font-size: 56px; line-height: 1; margin-bottom: 4px; }
   h1 { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
   .subtitle { font-size: 14px; color: #8a9aab; margin: 6px 0 22px; }
+  .sw-version {
+    margin-top: 18px; font-size: 11px; color: #b3bfca;
+    letter-spacing: .5px; -webkit-user-select: none; user-select: none;
+  }
 
   .subject-grid { display: flex; gap: 14px; width: 100%; margin-top: 6px; }
   .subject-card {
@@ -342,6 +346,7 @@
         <span class="subject-desc">听音选词</span>
       </button>
     </div>
+    <div id="sw-version" class="sw-version">SW 检测中…</div>
   </div>
 </section>
 
@@ -1851,12 +1856,45 @@
   }
 })();
 
-// 注册 Service Worker（PWA 离线支持）
-if ('serviceWorker' in navigator) {
+// 注册 Service Worker（PWA 离线支持）+ 首页显示当前生效版本
+(function () {
+  const label = document.getElementById('sw-version');
+  function setLabel(text) { if (label) label.textContent = text; }
+
+  if (!('serviceWorker' in navigator)) {
+    setLabel('SW 不可用');
+    return;
+  }
+
+  // 向当前接管的 SW 查询缓存版本
+  function showVersion() {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) { setLabel('SW 未接管'); return; }
+
+    let replied = false;
+    function onMessage(e) {
+      if (!e.data || e.data.type !== 'SW_VERSION') return;
+      replied = true;
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+      setLabel('SW ' + String(e.data.version).replace(/^kousuan-/, ''));
+    }
+
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    sw.postMessage({ type: 'GET_VERSION' });
+
+    setTimeout(function () {
+      if (replied) return;
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+      setLabel('SW 无响应');
+    }, 1500);
+  }
+
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', showVersion);
+    setTimeout(showVersion, 300);
   });
-}
+})();
 </script>
 </body>
 </html>

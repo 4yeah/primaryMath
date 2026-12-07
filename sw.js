@@ -1,5 +1,5 @@
 /* 口算小能手 Service Worker —— 离线缓存 */
-const CACHE_NAME = 'kousuan-v16';
+const CACHE_NAME = 'kousuan-v17';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,13 @@ self.addEventListener('install', (event) => {
       .then((cache) => cache.addAll(ASSETS))
       .then(() => self.skipWaiting())
   );
+});
+
+// 响应页面查询：返回当前生效的缓存版本
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION' && event.source) {
+    event.source.postMessage({ type: 'SW_VERSION', version: CACHE_NAME });
+  }
 });
 
 // 激活：清理旧版本缓存
