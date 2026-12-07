@@ -41,7 +41,12 @@ if [ -n "$(git status --porcelain)" ]; then
     MSG="$1"
   else
     FILES=$(git status --porcelain | sed 's/^...//' | sort -u | paste -s -d, -)
-    MSG="更新 $(date '+%Y-%m-%d %H:%M')${FILES:+（$FILES）}"
+    TIME=$(date '+%Y-%m-%d %H:%M')
+    if [ -n "$FILES" ]; then
+      MSG="更新 $TIME ($FILES)"
+    else
+      MSG="更新 $TIME"
+    fi
   fi
 
   echo "提交信息：$MSG"
