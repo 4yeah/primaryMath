@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-07 21:06">
+<meta name="app-build" content="12-07 21:12">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -215,6 +215,7 @@
   }
   .eng-option:active { transform: scale(.97); }
   .eng-option .emoji { font-size: 34px; line-height: 1.1; }
+  .eng-option .zh { font-size: 13px; font-weight: 600; color: inherit; opacity: .6; }
   .eng-option.correct { border-color: var(--green); background: #effcf2; color: var(--green); }
   .eng-option.wrong { border-color: var(--red); background: #fff0ef; color: var(--red); }
 
@@ -1458,8 +1459,12 @@
       emoji.textContent = w.emoji;
       const word = document.createElement('span');
       word.textContent = w.en;
+      const zh = document.createElement('span');
+      zh.className = 'zh';
+      zh.textContent = w.zh;
       btn.appendChild(emoji);
       btn.appendChild(word);
+      btn.appendChild(zh);
       btn.addEventListener('click', function () { answerEnglish(btn, w); });
       box.appendChild(btn);
     });
@@ -1485,7 +1490,7 @@
       opts.forEach(function (el) {
         if (el.dataset.en === q.target.en) el.classList.add('correct');
       });
-      $('#eng-feedback').textContent = '正确答案：' + q.target.en;
+      $('#eng-feedback').textContent = '正确答案：' + q.target.en + '（' + q.target.zh + '）';
       $('#eng-feedback').className = 'feedback wrong';
       beep(280, 0.25, 'square');
     }
