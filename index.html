@@ -90,6 +90,13 @@
     color: #fff; background: linear-gradient(135deg, #4a90d9, #5aa9f0);
     border-color: var(--blue); box-shadow: 0 4px 12px rgba(74,144,217,.3);
   }
+  .opt-static {
+    display: flex; align-items: center; justify-content: center;
+    flex: 1 1 auto; padding: 11px 8px;
+    font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, #4a90d9, #5aa9f0);
+    border-radius: 12px;
+  }
 
   .btn-primary {
     width: 100%; padding: 16px; margin-top: 8px;
@@ -347,12 +354,8 @@
 
     <div class="config-group">
       <label>难度</label>
-      <div class="options" id="difficulty-options">
-        <button class="opt" data-diff="ten">10 以内</button>
-        <button class="opt active" data-diff="twenty-noCarry">20 以内·不进位</button>
-        <button class="opt" data-diff="twenty-carry">20 以内·进退位</button>
-        <button class="opt" data-diff="mix">混合</button>
-      </div>
+      <div class="options" id="difficulty-options"></div>
+      <div class="topic-hint" id="difficulty-hint"></div>
     </div>
 
     <div class="config-group">
@@ -581,6 +584,13 @@
     'twenty-noCarry': { max: 20, carry: 'none' },
     'twenty-carry':   { max: 20, carry: 'required' },
   };
+
+  const DIFFICULTY_LIST = [
+    { key: 'ten', name: '10 以内' },
+    { key: 'twenty-noCarry', name: '20 以内·不进位' },
+    { key: 'twenty-carry', name: '20 以内·进退位' },
+    { key: 'mix', name: '混合' }
+  ];
 
   /* 人教版一年级常见词汇（上下册主题） */
   /* 人教版 PEP 一年级起点词库，按单元主题分组 */
@@ -997,27 +1007,18 @@
     return DIFFICULTY[mathState.config.difficulty];
   }
 
-  /* 10 以内乘法：积不超过 10 */
+  /* 表内乘法：两个乘数都小于 10（1~9），积最大 81 */
   function genMul() {
-    for (let i = 0; i < 300; i++) {
-      const a = randInt(1, 10);
-      const b = randInt(1, 10);
-      if (a * b > 10) continue;
-      return { a: a, b: b, op: '×', answer: a * b };
-    }
-    return { a: 2, b: 3, op: '×', answer: 6 };
+    const a = randInt(1, 9);
+    const b = randInt(1, 9);
+    return { a: a, b: b, op: '×', answer: a * b };
   }
 
-  /* 10 以内除法：被除数不超过 10，且能整除 */
+  /* 表内除法：除数和商都小于 10（1~9），被除数为其乘积 */
   function genDiv() {
-    for (let i = 0; i < 300; i++) {
-      const b = randInt(2, 10);
-      const q = randInt(1, 10);
-      const a = b * q;
-      if (a > 10) continue;
-      return { a: a, b: b, op: '÷', answer: q };
-    }
-    return { a: 6, b: 2, op: '÷', answer: 3 };
+    const b = randInt(2, 9);
+    const q = randInt(1, 9);
+    return { a: b * q, b: b, op: '÷', answer: q };
   }
 
   function genQuestion() {
@@ -1480,15 +1481,42 @@
     });
   });
 
-  // 数学配置
-  document.querySelectorAll('#difficulty-options .opt').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('#difficulty-options .opt')
-        .forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      mathState.config.difficulty = btn.dataset.diff;
+  // 数学配置：难度按题型动态渲染
+  function renderDifficulty() {
+    const ops = mathState.config.ops;
+    const hasArith = ops.add || ops.sub;
+    const hasMulDiv = ops.mul || ops.div;
+    const box = $('#difficulty-options');
+    const hint = $('#difficulty-hint');
+    box.innerHTML = '';
+
+    if (!hasArith && hasMulDiv) {
+      const tag = document.createElement('div');
+      tag.className = 'opt-static';
+      tag.textContent = '表内乘除（1-9）';
+      box.appendChild(tag);
+      hint.textContent = '乘数、除数、商都在 1-9 之间';
+      return;
+    }
+
+    DIFFICULTY_LIST.forEach(function (d) {
+      const btn = document.createElement('button');
+      btn.className = 'opt' + (mathState.config.difficulty === d.key ? ' active' : '');
+      btn.dataset.diff = d.key;
+      btn.textContent = d.name;
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#difficulty-options .opt')
+          .forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        mathState.config.difficulty = d.key;
+      });
+      box.appendChild(btn);
     });
-  });
+
+    hint.textContent = hasMulDiv ? '难度只影响加减，乘除固定为 1-9' : '';
+  }
+
+  renderDifficulty();
 
   document.querySelectorAll('#op-options .opt').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1507,6 +1535,7 @@
         mul: isOn('mul'),
         div: isOn('div')
       };
+      renderDifficulty();
     });
   });
 
