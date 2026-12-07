@@ -80,6 +80,8 @@
   #screen-english-listen-config .config-tip,
   #screen-english-read-config .config-tip { margin-bottom: 16px; }
   #screen-english-listen-config .config-group { margin-bottom: 14px; }
+  #eng-grade-options .opt { flex: 1 1 calc(50% - 4px); }
+  #eng-topic-options .opt { flex: 0 0 calc(25% - 6px); min-width: 0; }
 
   .config-group { width: 100%; margin-bottom: 16px; }
   .config-group > label { display: block; font-size: 15px; font-weight: 600; color: #6b7c8f; margin-bottom: 8px; }
@@ -492,8 +494,16 @@
     <div class="config-title">听音选词</div>
     <div class="config-tip">点喇叭听发音，选出听到的单词</div>
 
-    <div id="eng-topic-groups"></div>
-    <div class="topic-hint" id="eng-topic-hint"></div>
+    <div class="config-group">
+      <label>年级</label>
+      <div class="options" id="eng-grade-options"></div>
+    </div>
+
+    <div class="config-group">
+      <label>主题</label>
+      <div class="options" id="eng-topic-options"></div>
+      <div class="topic-hint" id="eng-topic-hint"></div>
+    </div>
 
     <div class="config-group">
       <label>题数</label>
@@ -1291,6 +1301,8 @@
      ========================================================= */
   const engState = {
     count: 20,
+    grade: GRADES[0].key,
+    gradeTopics: {},
     topics: new Set(GRADES[0].topics),
     questions: [],
     current: 0,
@@ -1757,34 +1769,46 @@
     showScreen('english-read-config');
   });
 
-  // 英语：练习范围（按年级分组，可多选，至少保留一个）
-  function renderTopicGroups() {
-    const box = $('#eng-topic-groups');
+  // 英语：先选年级（单选），再选该年级的主题（多选，至少保留一个）
+  function currentGrade() {
+    return GRADES.filter(function (g) { return g.key === engState.grade; })[0] || GRADES[0];
+  }
+
+  function renderGradeOptions() {
+    const box = $('#eng-grade-options');
     box.innerHTML = '';
-
     GRADES.forEach(function (g) {
-      const group = document.createElement('div');
-      group.className = 'config-group';
-
-      const label = document.createElement('label');
-      label.textContent = g.name;
-      group.appendChild(label);
-
-      const opts = document.createElement('div');
-      opts.className = 'options';
-
-      g.topics.forEach(function (topicKey) {
-        const btn = document.createElement('button');
-        btn.className = 'opt' + (engState.topics.has(topicKey) ? ' active' : '');
-        btn.dataset.topic = topicKey;
-        btn.textContent = TOPICS[topicKey].name;
-        btn.addEventListener('click', function () { toggleTopic(btn, topicKey); });
-        opts.appendChild(btn);
-      });
-
-      group.appendChild(opts);
-      box.appendChild(group);
+      const btn = document.createElement('button');
+      btn.className = 'opt' + (engState.grade === g.key ? ' active' : '');
+      btn.dataset.grade = g.key;
+      btn.textContent = g.name;
+      btn.addEventListener('click', function () { selectGrade(g); });
+      box.appendChild(btn);
     });
+  }
+
+  function renderTopicOptions() {
+    const box = $('#eng-topic-options');
+    box.innerHTML = '';
+    currentGrade().topics.forEach(function (topicKey) {
+      const btn = document.createElement('button');
+      btn.className = 'opt' + (engState.topics.has(topicKey) ? ' active' : '');
+      btn.dataset.topic = topicKey;
+      btn.textContent = TOPICS[topicKey].name;
+      btn.addEventListener('click', function () { toggleTopic(btn, topicKey); });
+      box.appendChild(btn);
+    });
+  }
+
+  function selectGrade(g) {
+    if (engState.grade === g.key) return;
+    // 记住旧年级的主题选择，再切换到新年级
+    engState.gradeTopics[engState.grade] = new Set(engState.topics);
+    engState.grade = g.key;
+    engState.topics = new Set(engState.gradeTopics[g.key] || g.topics);
+    renderGradeOptions();
+    renderTopicOptions();
+    updateTopicHint();
   }
 
   function toggleTopic(btn, topic) {
@@ -1803,7 +1827,9 @@
     $('#eng-topic-hint').textContent = '当前范围共 ' + getWordPool().length + ' 个单词';
   }
 
-  renderTopicGroups();
+  GRADES.forEach(function (g) { engState.gradeTopics[g.key] = new Set(g.topics); });
+  renderGradeOptions();
+  renderTopicOptions();
   updateTopicHint();
 
   // 英语配置
