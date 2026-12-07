@@ -1,5 +1,5 @@
 /* 口算小能手 Service Worker —— 离线缓存 */
-const CACHE_NAME = 'kousuan-v13';
+const CACHE_NAME = 'kousuan-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -29,9 +29,40 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 请求：缓存优先，网络兜底
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request).then(
+      (res) => { clearTimeout(timer); resolve(res); },
+      (err) => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
+// 页面导航：网络优先（3 秒超时回退缓存），保证能拿到新版本
+// 静态资源（图标、音频）：缓存优先，播放快
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetchWithTimeout(event.request, 3000)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, copy))
+              .catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(event.request)
+            .then((cached) => cached || caches.match('./index.html'))
+        )
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
