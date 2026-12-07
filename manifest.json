@@ -1,7 +1,7 @@
 {
-  "name": "口算小能手 - 一年级数学口算练习",
-  "short_name": "口算小能手",
-  "description": "一年级 100 道数学口算练习，难度可调，支持离线使用。",
+  "name": "学习小能手 - 口算与英语练习",
+  "short_name": "学习小能手",
+  "description": "小学一年级数学口算与英语听音选词练习，支持离线使用。",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音测试</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", sans-serif; padding: 18px; color: #2c3e50; }
+  h2 { margin-bottom: 8px; }
+  p { font-size: 14px; color: #6b7c8f; line-height: 1.6; margin-bottom: 12px; }
+  button {
+    display: block; width: 100%; margin: 8px 0; padding: 15px;
+    font-size: 18px; font-weight: 700; color: #fff; background: #4a90d9;
+    border: none; border-radius: 12px;
+  }
+  button:active { transform: scale(.98); }
+  #log {
+    font-size: 12px; line-height: 1.6; white-space: pre-wrap;
+    background: #f2f5f9; padding: 12px; border-radius: 10px; margin-top: 14px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<h2>语音测试</h2>
+<p>先确认：手机侧边静音开关已关闭，音量已调大。必须用 Safari / Chrome 打开，微信内打开通常没声音。</p>
+
+<button id="b1">播放 apple（默认设置）</button>
+<button id="b2">播放 apple（lang=en-US）</button>
+<button id="b3">播放 apple（最优英文语音）</button>
+<button id="b4">播放中文 你好</button>
+
+<div id="log"></div>
+
+<script>
+  var logEl = document.getElementById('log');
+  function log(msg) { logEl.textContent += msg + '\n'; }
+
+  var synth = window.speechSynthesis;
+  log('speechSynthesis: ' + (synth ? '支持' : '不支持'));
+  log('SpeechSynthesisUtterance: ' + (window.SpeechSynthesisUtterance ? '支持' : '不支持'));
+  log('secureContext: ' + (window.isSecureContext ? '是' : '否（http 局域网）'));
+
+  function listVoices() {
+    var vs = synth ? synth.getVoices() : [];
+    log('语音总数: ' + vs.length);
+    var en = vs.filter(function (v) { return /^en/i.test(v.lang); });
+    log('英文语音数: ' + en.length);
+    en.forEach(function (v) {
+      log('  ' + v.name + ' | ' + v.lang + ' | ' + (v.localService ? '本地' : '网络'));
+    });
+    var zh = vs.filter(function (v) { return /^zh/i.test(v.lang); });
+    zh.forEach(function (v) {
+      log('  [中] ' + v.name + ' | ' + v.lang + ' | ' + (v.localService ? '本地' : '网络'));
+    });
+  }
+
+  if (synth) {
+    listVoices();
+    synth.onvoiceschanged = function () {
+      logEl.textContent = '';
+      log('voiceschanged 触发');
+      listVoices();
+    };
+  }
+
+  function speak(text, voice, lang) {
+    if (!synth) { log('不支持语音合成'); return; }
+    synth.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    } else {
+      u.lang = lang || 'en-US';
+    }
+    u.rate = 0.9;
+    u.volume = 1;
+    u.onstart = function () { log('[' + text + '] onstart 触发'); };
+    u.onend = function () { log('[' + text + '] onend 完成'); };
+    u.onerror = function (e) { log('[' + text + '] onerror: ' + (e.error || e)); };
+    log('[' + text + '] 调用 speak, voice=' + (voice ? voice.name : '默认') + ', lang=' + u.lang);
+    synth.speak(u);
+  }
+
+  document.getElementById('b1').onclick = function () { speak('apple'); };
+  document.getElementById('b2').onclick = function () { speak('apple', null, 'en-US'); };
+  document.getElementById('b3').onclick = function () {
+    var vs = synth.getVoices().filter(function (v) { return /^en/i.test(v.lang); });
+    var best = null;
+    var order = ['samantha', 'ava', 'allison', 'susan', 'alex'];
+    for (var i = 0; i < order.length && !best; i++) {
+      for (var j = 0; j < vs.length; j++) {
+        if (vs[j].name.toLowerCase().indexOf(order[i]) !== -1) { best = vs[j]; break; }
+      }
+    }
+    if (!best) best = vs[0] || null;
+    speak('apple', best);
+  };
+  document.getElementById('b4').onclick = function () { speak('你好', null, 'zh-CN'); };
+</script>
+</body>
+</html>
