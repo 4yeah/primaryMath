@@ -86,6 +86,10 @@
   .config-group { width: 100%; margin-bottom: 16px; }
   .config-group > label { display: block; font-size: 15px; font-weight: 600; color: #6b7c8f; margin-bottom: 8px; }
   .options { display: flex; flex-wrap: wrap; gap: 8px; }
+  #difficulty-options { flex-direction: column; gap: 8px; }
+  #difficulty-options .options { width: 100%; }
+  #difficulty-options .options .opt { flex: 1 1 calc(50% - 4px); }
+  .opt-subtitle { font-size: 13px; color: #8a9aab; font-weight: 600; }
   .opt {
     flex: 1 1 auto; min-width: 70px; padding: 11px 8px;
     font-size: 15px; font-weight: 600; color: #4a5b6d;
@@ -615,6 +619,17 @@
     { key: 'mix', name: '混合' }
   ];
 
+  /* 乘除难度：按积（被除数）上限区分，乘数、除数、商取 2~12 */
+  const MUL_FACTOR_MAX = 12;
+  const MULDIV_DIFFICULTY = {
+    md50:  { max: 50 },
+    md100: { max: 100 }
+  };
+  const MULDIV_DIFFICULTY_LIST = [
+    { key: 'md50', name: '50 以内' },
+    { key: 'md100', name: '100 以内' }
+  ];
+
   /* 人教版一年级常见词汇（上下册主题） */
   /* 人教版 PEP 一年级起点词库，按单元主题分组 */
   const WORDS = [
@@ -1049,7 +1064,7 @@
      数学
      ========================================================= */
   const mathState = {
-    config: { mode: 'single', difficulty: 'twenty-noCarry', ops: { add: true, sub: false, mul: false, div: false }, count: 20 },
+    config: { mode: 'single', difficulty: 'twenty-noCarry', mulDiv: 'md50', ops: { add: true, sub: false, mul: false, div: false }, count: 20 },
     questions: [],
     current: 0,
     records: [],
@@ -1067,17 +1082,40 @@
     return DIFFICULTY[mathState.config.difficulty];
   }
 
-  /* 表内乘法：两个乘数都小于 10（1~9），积最大 81 */
+  function mulDivMax() {
+    const d = MULDIV_DIFFICULTY[mathState.config.mulDiv] || MULDIV_DIFFICULTY.md50;
+    return d.max;
+  }
+
+  /* 乘法：积不超过所选上限，两个乘数取 2~12 */
   function genMul() {
-    const a = randInt(1, 9);
-    const b = randInt(1, 9);
+    const max = mulDivMax();
+    let a = 2, b = 2;
+    for (let i = 0; i < 100; i++) {
+      const x = randInt(2, MUL_FACTOR_MAX);
+      const yMax = Math.min(MUL_FACTOR_MAX, Math.floor(max / x));
+      if (yMax >= 2) {
+        a = x;
+        b = randInt(2, yMax);
+        break;
+      }
+    }
     return { a: a, b: b, op: '×', answer: a * b };
   }
 
-  /* 表内除法：除数和商都小于 10（1~9），被除数为其乘积 */
+  /* 除法：被除数不超过所选上限，除数与商取 2~12 且保证整除 */
   function genDiv() {
-    const b = randInt(2, 9);
-    const q = randInt(1, 9);
+    const max = mulDivMax();
+    let b = 2, q = 2;
+    for (let i = 0; i < 100; i++) {
+      const x = randInt(2, MUL_FACTOR_MAX);
+      const qMax = Math.min(MUL_FACTOR_MAX, Math.floor(max / x));
+      if (qMax >= 2) {
+        b = x;
+        q = randInt(2, qMax);
+        break;
+      }
+    }
     return { a: b * q, b: b, op: '÷', answer: q };
   }
 
@@ -1551,7 +1589,7 @@
     });
   });
 
-  // 数学配置：难度按题型动态渲染
+  // 数学配置：难度按题型动态渲染（加减一组、乘除一组）
   function renderDifficulty() {
     const ops = mathState.config.ops;
     const hasArith = ops.add || ops.sub;
@@ -1560,30 +1598,46 @@
     const hint = $('#difficulty-hint');
     box.innerHTML = '';
 
-    if (!hasArith && hasMulDiv) {
-      const tag = document.createElement('div');
-      tag.className = 'opt-static';
-      tag.textContent = '表内乘除（1-9）';
-      box.appendChild(tag);
-      hint.textContent = '乘数、除数、商都在 1-9 之间';
-      return;
+    function addRow(title, list, current, onPick) {
+      if (title) {
+        const sub = document.createElement('div');
+        sub.className = 'opt-subtitle';
+        sub.textContent = title;
+        box.appendChild(sub);
+      }
+      const row = document.createElement('div');
+      row.className = 'options';
+      list.forEach(function (d) {
+        const btn = document.createElement('button');
+        btn.className = 'opt' + (current === d.key ? ' active' : '');
+        btn.dataset.diff = d.key;
+        btn.textContent = d.name;
+        btn.addEventListener('click', function () {
+          row.querySelectorAll('.opt').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          onPick(d.key);
+        });
+        row.appendChild(btn);
+      });
+      box.appendChild(row);
     }
 
-    DIFFICULTY_LIST.forEach(function (d) {
-      const btn = document.createElement('button');
-      btn.className = 'opt' + (mathState.config.difficulty === d.key ? ' active' : '');
-      btn.dataset.diff = d.key;
-      btn.textContent = d.name;
-      btn.addEventListener('click', function () {
-        document.querySelectorAll('#difficulty-options .opt')
-          .forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        mathState.config.difficulty = d.key;
+    if (hasArith) {
+      addRow(hasMulDiv ? '加减' : '', DIFFICULTY_LIST, mathState.config.difficulty, function (key) {
+        mathState.config.difficulty = key;
       });
-      box.appendChild(btn);
-    });
+    }
 
-    hint.textContent = hasMulDiv ? '难度只影响加减，乘除固定为 1-9' : '';
+    if (hasMulDiv) {
+      addRow(hasArith ? '乘除' : '', MULDIV_DIFFICULTY_LIST, mathState.config.mulDiv, function (key) {
+        mathState.config.mulDiv = key;
+        hint.textContent = '乘除：积、被除数不超过 ' + mulDivMax() + '（乘数 2-12）';
+      });
+    }
+
+    hint.textContent = hasMulDiv
+      ? '乘除：积、被除数不超过 ' + mulDivMax() + '（乘数 2-12）'
+      : '';
   }
 
   renderDifficulty();
