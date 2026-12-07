@@ -37,6 +37,10 @@ if [ -n "$(git status --porcelain)" ]; then
   git status --short
   echo ""
 
+  # 自动写入页面构建号，首页据此判断拿到的是不是最新页面
+  BUILD_TAG=$(date '+%m-%d %H:%M')
+  perl -pi -e "s/(<meta name=\"app-build\" content=\")[^\"]*(\")/\${1}$BUILD_TAG\${2}/" index.html 2>/dev/null || true
+
   if [ -n "$1" ]; then
     MSG="$1"
   else

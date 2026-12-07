@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
+<meta name="app-build" content="12-07 21:06">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -1939,7 +1940,16 @@
 // 注册 Service Worker（PWA 离线支持）+ 首页显示当前生效版本
 (function () {
   const label = document.getElementById('sw-version');
-  function setLabel(text) { if (label) label.textContent = text; }
+  const buildMeta = document.querySelector('meta[name="app-build"]');
+  const buildText = (buildMeta && buildMeta.content && buildMeta.content !== '__BUILD__')
+    ? '页面 ' + buildMeta.content
+    : '';
+
+  // 版本标签统一带上页面构建号，便于判断拿到的是不是最新页面
+  function setLabel(text) {
+    if (!label) return;
+    label.textContent = buildText ? text + ' · ' + buildText : text;
+  }
 
   if (!('serviceWorker' in navigator)) {
     setLabel('SW 不可用');
