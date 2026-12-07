@@ -1,0 +1,26 @@
+{
+  "name": "口算小能手 - 一年级数学口算练习",
+  "short_name": "口算小能手",
+  "description": "一年级 100 道数学口算练习，难度可调，支持离线使用。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6f2ff",
+  "theme_color": "#4a90d9",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

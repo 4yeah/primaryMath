@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="口算小能手">
+<meta name="theme-color" content="#4a90d9">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<title>口算小能手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #e6f2ff 0%, #f7fbff 50%, #fff5e6 100%);
+    color: #2c3e50;
+    user-select: none; -webkit-user-select: none;
+  }
+  :root {
+    --blue: #4a90d9; --green: #34c759; --red: #ff3b30;
+  }
+  button { font-family: inherit; border: none; outline: none; cursor: pointer; }
+
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ---------- 开始页 ---------- */
+  #screen-start {
+    height: 100vh; height: 100dvh;
+    padding: 24px 20px;
+    overflow-y: auto;
+    align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .start-content { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+  .logo { font-size: 56px; line-height: 1; margin-bottom: 4px; }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+  .subtitle { font-size: 14px; color: #8a9aab; margin: 6px 0 24px; }
+
+  .config-group { width: 100%; margin-bottom: 16px; }
+  .config-group > label { display: block; font-size: 15px; font-weight: 600; color: #6b7c8f; margin-bottom: 8px; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    flex: 1 1 auto; min-width: 70px; padding: 11px 8px;
+    font-size: 15px; font-weight: 600; color: #4a5b6d;
+    background: #fff; border: 2px solid #e2ebf5; border-radius: 12px;
+    transition: all .15s;
+  }
+  .opt.active {
+    color: #fff; background: linear-gradient(135deg, #4a90d9, #5aa9f0);
+    border-color: var(--blue); box-shadow: 0 4px 12px rgba(74,144,217,.3);
+  }
+
+  .btn-primary {
+    width: 100%; padding: 16px; margin-top: 8px;
+    font-size: 20px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #4a90d9, #5aa9f0);
+    border-radius: 16px; box-shadow: 0 8px 20px rgba(74,144,217,.35);
+    transition: transform .1s;
+  }
+  .btn-primary:active { transform: scale(.97); }
+
+  /* ---------- 答题页 ---------- */
+  #screen-quiz {
+    height: 100vh; height: 100dvh;
+    padding: 10px 16px 0;
+  }
+  .quiz-top {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 8px 4px; font-size: 16px; font-weight: 600; color: #6b7c8f;
+  }
+  .quiz-top > .progress-text { text-align: center; }
+  .quiz-top > .timer { text-align: right; }
+  .quiz-back {
+    justify-self: start;
+    padding: 6px 10px; font-size: 14px; font-weight: 600; color: #6b7c8f;
+    background: transparent; border-radius: 10px;
+  }
+  .quiz-back:active { background: rgba(0,0,0,.05); }
+  .timer { font-variant-numeric: tabular-nums; color: var(--blue); }
+  .progress-bar {
+    height: 10px; background: #e2ebf5; border-radius: 5px; overflow: hidden; margin-bottom: 4px;
+  }
+  .progress-fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, #4a90d9, #34c759);
+    border-radius: 5px; transition: width .25s;
+  }
+  .quiz-main {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px;
+  }
+  .expr {
+    font-size: clamp(44px, 15vw, 80px); font-weight: 700; letter-spacing: 2px;
+    color: #22303f; font-variant-numeric: tabular-nums;
+  }
+  .answer-box {
+    min-width: 160px; height: 82px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(40px, 13vw, 68px); font-weight: 700; color: var(--blue);
+    background: #fff; border: 3px dashed #bcd7f0; border-radius: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .answer-box.correct { border-color: var(--green); border-style: solid; color: var(--green); background: #effcf2; }
+  .answer-box.wrong { border-color: var(--red); border-style: solid; color: var(--red); background: #fff0ef; }
+
+  .feedback {
+    min-height: 28px; font-size: 20px; font-weight: 700;
+    color: #6b7c8f; text-align: center;
+  }
+  .feedback.correct { color: var(--green); }
+  .feedback.wrong { color: var(--red); }
+
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    padding: 14px; margin: 0 -16px;
+    background: rgba(255,255,255,.85);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.06);
+  }
+  .key {
+    height: 62px; font-size: 28px; font-weight: 700; color: #2c3e50;
+    background: #f0f5fb; border-radius: 14px;
+    transition: transform .08s, background .1s;
+  }
+  .key:active { transform: scale(.94); background: #dfeaf7; }
+  .key.backspace { color: var(--red); background: #ffeded; }
+  .key.confirm { color: #fff; background: linear-gradient(135deg, #34c759, #4cd964); }
+
+  /* ---------- 结果页 ---------- */
+  #screen-result {
+    height: 100vh; height: 100dvh;
+    padding: 24px 20px; overflow-y: auto;
+    align-items: center; gap: 16px;
+  }
+  .result-header { text-align: center; }
+  .result-emoji { font-size: 56px; line-height: 1; }
+  #result-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+  .result-stats { display: flex; gap: 12px; width: 100%; max-width: 420px; }
+  .stat {
+    flex: 1; padding: 14px 8px; text-align: center;
+    background: #fff; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.05);
+  }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .stat-unit { font-size: 16px; color: #9bb0c4; }
+  .stat-label { font-size: 13px; color: #8a9aab; margin-top: 4px; }
+
+  .wrong-section { width: 100%; max-width: 420px; }
+  .wrong-title { font-size: 16px; font-weight: 700; color: #6b7c8f; margin: 8px 4px; }
+  .wrong-list { display: flex; flex-direction: column; gap: 8px; }
+  .wrong-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: #fff; border-radius: 12px;
+    font-size: 18px; font-weight: 600; color: #2c3e50;
+  }
+  .wrong-item b { color: var(--green); }
+  .wrong-item .your { font-size: 14px; color: var(--red); font-weight: 500; }
+  .perfect { text-align: center; color: var(--green); font-weight: 700; padding: 20px; font-size: 18px; }
+
+  .result-actions {
+    display: flex; flex-direction: column; gap: 10px;
+    width: 100%; max-width: 420px; margin-top: 8px; padding-bottom: 24px;
+  }
+  .btn-secondary {
+    padding: 14px; font-size: 18px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #4a90d9, #5aa9f0); border-radius: 14px;
+  }
+  .btn-ghost {
+    padding: 12px; font-size: 16px; font-weight: 600; color: #6b7c8f;
+    background: transparent; border: 2px solid #e2ebf5; border-radius: 14px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 开始页 -->
+<section id="screen-start" class="screen active">
+  <div class="start-content">
+    <div class="logo">🧮</div>
+    <h1>口算小能手</h1>
+    <p class="subtitle">每天练一练，算得又快又准</p>
+
+    <div class="config-group">
+      <label>难度</label>
+      <div class="options" id="difficulty-options">
+        <button class="opt" data-diff="ten">10 以内</button>
+        <button class="opt active" data-diff="twenty-noCarry">20 以内·不进位</button>
+        <button class="opt" data-diff="twenty-carry">20 以内·进退位</button>
+        <button class="opt" data-diff="mix">混合</button>
+      </div>
+    </div>
+
+    <div class="config-group">
+      <label>题型</label>
+      <div class="options" id="op-options">
+        <button class="opt active" data-op="add">加法</button>
+        <button class="opt active" data-op="sub">减法</button>
+      </div>
+    </div>
+
+    <div class="config-group">
+      <label>题数</label>
+      <div class="options" id="count-options">
+        <button class="opt" data-count="20">20 题</button>
+        <button class="opt" data-count="50">50 题</button>
+        <button class="opt active" data-count="100">100 题</button>
+      </div>
+    </div>
+
+    <button id="btn-start" class="btn-primary">开始练习</button>
+  </div>
+</section>
+
+<!-- 答题页 -->
+<section id="screen-quiz" class="screen">
+  <div class="quiz-top">
+    <button id="btn-back" class="quiz-back">← 首页</button>
+    <span class="progress-text">第 <b id="q-index">1</b> / <span id="q-total">100</span> 题</span>
+    <span class="timer" id="timer">00:00</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="quiz-main">
+    <div class="expr" id="expr">1 + 1 =</div>
+    <div class="answer-box" id="answer-box"><span id="answer-text">?</span></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div class="keypad" id="keypad">
+    <button class="key" data-key="1">1</button>
+    <button class="key" data-key="2">2</button>
+    <button class="key" data-key="3">3</button>
+    <button class="key" data-key="4">4</button>
+    <button class="key" data-key="5">5</button>
+    <button class="key" data-key="6">6</button>
+    <button class="key" data-key="7">7</button>
+    <button class="key" data-key="8">8</button>
+    <button class="key" data-key="9">9</button>
+    <button class="key backspace" data-key="back">⌫</button>
+    <button class="key" data-key="0">0</button>
+    <button class="key confirm" data-key="ok">✓</button>
+  </div>
+</section>
+
+<!-- 结果页 -->
+<section id="screen-result" class="screen">
+  <div class="result-header">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <h2 id="result-title">练习完成</h2>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat">
+      <div class="stat-value"><span id="result-score">0</span><span class="stat-unit">/<span id="result-total">100</span></span></div>
+      <div class="stat-label">答对题数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="result-rate">0%</div>
+      <div class="stat-label">正确率</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="result-time">00:00</div>
+      <div class="stat-label">用时</div>
+    </div>
+  </div>
+
+  <div class="wrong-section">
+    <div class="wrong-title">错题回顾</div>
+    <div id="wrong-list" class="wrong-list"></div>
+  </div>
+
+  <div class="result-actions">
+    <button id="btn-review" class="btn-primary">错题重做</button>
+    <button id="btn-restart" class="btn-secondary">再来一次</button>
+    <button id="btn-home" class="btn-ghost">返回首页</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const MAX_DIGITS = 2; // 一年级 20 以内，结果最多两位
+
+  const DIFFICULTY = {
+    ten:              { max: 10, carry: 'any' },
+    'twenty-noCarry': { max: 20, carry: 'none' },
+    'twenty-carry':   { max: 20, carry: 'required' },
+  };
+  const PRAISES = ['真棒！', '太厉害了！', '答对啦！', '真聪明！', '棒极了！', '好厉害！'];
+
+  const state = {
+    config: { difficulty: 'twenty-noCarry', ops: { add: true, sub: true }, count: 100 },
+    questions: [],
+    current: 0,
+    records: [],
+    input: '',
+    answered: false,
+    startTime: 0,
+    timerId: null,
+    reviewMode: false,
+  };
+
+  /* ---------- 工具 ---------- */
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pick = (arr) => arr[randInt(0, arr.length - 1)];
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  /* ---------- 音效（Web Audio，无需素材） ---------- */
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (e) { /* 忽略音频失败 */ }
+  }
+
+  /* ---------- 出题 ---------- */
+  function resolveDiff() {
+    if (state.config.difficulty === 'mix') {
+      const keys = Object.keys(DIFFICULTY);
+      return DIFFICULTY[pick(keys)];
+    }
+    return DIFFICULTY[state.config.difficulty];
+  }
+
+  function genQuestion() {
+    const opList = [];
+    if (state.config.ops.add) opList.push('+');
+    if (state.config.ops.sub) opList.push('-');
+    if (opList.length === 0) opList.push('+');
+
+    const { max, carry } = resolveDiff();
+
+    for (let i = 0; i < 500; i++) {
+      const op = pick(opList);
+
+      if (op === '+') {
+        let a, b;
+        if (max <= 10) {
+          a = randInt(1, 9);
+          b = randInt(1, 10 - a);
+        } else {
+          a = randInt(1, 19);
+          b = randInt(1, 20 - a);
+        }
+        if (a + b > max) continue;
+        if (max > 10) {
+          const ones = (a % 10) + (b % 10);
+          if (carry === 'none' && ones >= 10) continue;
+          if (carry === 'required' && ones < 10) continue;
+        }
+        return { a, b, op, answer: a + b };
+      } else {
+        let a, b;
+        if (max <= 10) {
+          a = randInt(2, 10);
+          b = randInt(1, a - 1);
+        } else {
+          a = randInt(11, 20);
+          b = randInt(1, a - 1);
+        }
+        if (a - b < 1) continue;
+        if (max > 10) {
+          const ones = (a % 10) - (b % 10);
+          if (carry === 'none' && ones < 0) continue;
+          if (carry === 'required' && ones >= 0) continue;
+        }
+        return { a, b, op, answer: a - b };
+      }
+    }
+    return { a: 3, b: 2, op: '+', answer: 5 }; // 兜底
+  }
+
+  function generateQuestions(n) {
+    const list = [];
+    let prevKey = '';
+    for (let i = 0; i < n; i++) {
+      let q, guard = 0;
+      do {
+        q = genQuestion();
+        guard++;
+      } while (guard < 20 && (q.a + q.op + q.b) === prevKey);
+      prevKey = q.a + q.op + q.b;
+      list.push(q);
+    }
+    return list;
+  }
+
+  /* ---------- 页面切换 ---------- */
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    $('#screen-' + name).classList.add('active');
+  }
+
+  /* ---------- 答题流程 ---------- */
+  function startQuiz(questions, isReview) {
+    state.questions = questions;
+    state.current = 0;
+    state.records = [];
+    state.input = '';
+    state.answered = false;
+    state.reviewMode = !!isReview;
+    state.startTime = Date.now();
+
+    clearInterval(state.timerId);
+    $('#timer').textContent = '00:00';
+    state.timerId = setInterval(() => {
+      $('#timer').textContent = formatTime(Math.floor((Date.now() - state.startTime) / 1000));
+    }, 1000);
+
+    showScreen('quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const q = state.questions[state.current];
+    if (!q) { finish(); return; }
+
+    $('#q-index').textContent = state.current + 1;
+    $('#q-total').textContent = state.questions.length;
+    $('#progress-fill').style.width = (state.current / state.questions.length) * 100 + '%';
+    $('#expr').textContent = q.a + ' ' + q.op + ' ' + q.b + ' =';
+
+    state.input = '';
+    state.answered = false;
+    $('#answer-text').textContent = '?';
+    $('#feedback').textContent = '';
+    $('#feedback').className = 'feedback';
+    $('#answer-box').classList.remove('correct', 'wrong');
+  }
+
+  function handleKey(key) {
+    if (state.answered) return;
+
+    if (key === 'back') {
+      state.input = state.input.slice(0, -1);
+    } else if (key === 'ok') {
+      submitAnswer();
+      return;
+    } else if (/^\d$/.test(key)) {
+      if (state.input.length >= MAX_DIGITS) return;
+      state.input += key;
+      beep(720, 0.04);
+    }
+    $('#answer-text').textContent = state.input || '?';
+  }
+
+  function submitAnswer() {
+    if (state.answered) return;
+    if (state.input === '') {
+      $('#feedback').textContent = '请先输入答案哦';
+      $('#feedback').className = 'feedback wrong';
+      return;
+    }
+
+    state.answered = true;
+    const q = state.questions[state.current];
+    const userAnswer = parseInt(state.input, 10);
+    const correct = userAnswer === q.answer;
+    state.records.push({ question: q, userAnswer, correct });
+
+    const box = $('#answer-box');
+    if (correct) {
+      box.classList.add('correct');
+      $('#feedback').textContent = pick(PRAISES);
+      $('#feedback').className = 'feedback correct';
+      beep(660, 0.1);
+      setTimeout(() => beep(880, 0.15), 110);
+    } else {
+      box.classList.add('wrong');
+      $('#feedback').textContent = '正确答案是 ' + q.answer;
+      $('#feedback').className = 'feedback wrong';
+      beep(280, 0.25, 'square');
+    }
+
+    setTimeout(nextQuestion, correct ? 700 : 1400);
+  }
+
+  function nextQuestion() {
+    state.current++;
+    if (state.current >= state.questions.length) {
+      finish();
+    } else {
+      renderQuestion();
+    }
+  }
+
+  /* ---------- 结束 / 成绩单 ---------- */
+  function finish() {
+    clearInterval(state.timerId);
+
+    const total = state.records.length;
+    const correctCount = state.records.filter((r) => r.correct).length;
+    const wrongs = state.records.filter((r) => !r.correct);
+    const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+    const rate = total ? Math.round((correctCount / total) * 100) : 0;
+
+    $('#result-title').textContent = state.reviewMode ? '错题重做完成' : '练习完成';
+    $('#result-emoji').textContent = rate === 100 ? '🎉' : rate >= 80 ? '👍' : '💪';
+    $('#result-score').textContent = correctCount;
+    $('#result-total').textContent = total;
+    $('#result-rate').textContent = rate + '%';
+    $('#result-time').textContent = formatTime(elapsed);
+
+    const list = $('#wrong-list');
+    list.innerHTML = '';
+    if (wrongs.length === 0) {
+      const ok = document.createElement('div');
+      ok.className = 'perfect';
+      ok.textContent = '全部答对，太厉害了！🎉';
+      list.appendChild(ok);
+    } else {
+      wrongs.forEach((w) => {
+        const row = document.createElement('div');
+        row.className = 'wrong-item';
+        const left = document.createElement('span');
+        left.innerHTML = w.question.a + ' ' + w.question.op + ' ' + w.question.b +
+          ' = <b>' + w.question.answer + '</b>';
+        const right = document.createElement('span');
+        right.className = 'your';
+        right.textContent = '你答 ' + w.userAnswer;
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    const reviewBtn = $('#btn-review');
+    if (wrongs.length > 0) {
+      reviewBtn.style.display = 'block';
+      reviewBtn.onclick = () => startQuiz(wrongs.map((w) => w.question), true);
+    } else {
+      reviewBtn.style.display = 'none';
+    }
+
+    showScreen('result');
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  // 难度
+  document.querySelectorAll('#difficulty-options .opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#difficulty-options .opt')
+        .forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.config.difficulty = btn.dataset.diff;
+    });
+  });
+
+  // 题型（多选，至少保留一个）
+  document.querySelectorAll('#op-options .opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('active');
+      const activeCount = document.querySelectorAll('#op-options .opt.active').length;
+      if (activeCount === 0) {
+        btn.classList.add('active');
+        return;
+      }
+      state.config.ops.add = !!document.querySelector('#op-options [data-op="add"].active');
+      state.config.ops.sub = !!document.querySelector('#op-options [data-op="sub"].active');
+    });
+  });
+
+  // 题数
+  document.querySelectorAll('#count-options .opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#count-options .opt')
+        .forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.config.count = parseInt(btn.dataset.count, 10);
+    });
+  });
+
+  // 开始
+  $('#btn-start').addEventListener('click', () => {
+    const qs = generateQuestions(state.config.count);
+    startQuiz(qs, false);
+  });
+
+  // 键盘
+  $('#keypad').addEventListener('click', (e) => {
+    const btn = e.target.closest('.key');
+    if (btn) handleKey(btn.dataset.key);
+  });
+
+  // 答题页返回首页
+  $('#btn-back').addEventListener('click', () => {
+    const inProgress = state.records.length > 0 && state.current < state.questions.length;
+    if (inProgress && !window.confirm('中途返回首页，当前进度不会保存，确定吗？')) return;
+    clearInterval(state.timerId);
+    showScreen('start');
+  });
+
+  // 结果页按钮
+  $('#btn-restart').addEventListener('click', () => {
+    startQuiz(generateQuestions(state.config.count), false);
+  });
+  $('#btn-home').addEventListener('click', () => {
+    clearInterval(state.timerId);
+    showScreen('start');
+  });
+})();
+
+// 注册 Service Worker（PWA 离线支持）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
