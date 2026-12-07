@@ -68,7 +68,7 @@ echo "--- 推送到 origin/$BRANCH ---"
 if git push origin "$BRANCH" >/dev/null 2>&1; then
   echo "✅ 推送成功（直连）"
 elif git -c http.proxy="$PROXY" -c https.proxy="$PROXY" push origin "$BRANCH"; then
-  echo "✅ 推送成功（经代理 $PROXY）"
+  echo "✅ 推送成功 (代理 $PROXY)"
 else
   echo ""
   echo "❌ 推送失败，请检查网络 / 代理 / 远程仓库权限"
