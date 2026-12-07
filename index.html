@@ -922,65 +922,102 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
-  /* 音频预加载与播放：先下载成 Blob，点击时几乎零等待 */
-  const blobUrls = {};
-  const audioEls = {};
+  /* 音频预加载与播放：提前下载成 Blob + 预建元素解码，点击几乎零等待 */
+  const blobUrls = {};    // safe -> blob url
+  const audioEls = {};    // safe -> 已预热（load 过）的 Audio 元素
+  const audioState = {};  // safe -> queued | loading | ready | failed
+  const pendingWords = [];
+  let loadingCount = 0;
+  const MAX_PARALLEL = 6;
 
   function safeName(word) {
     return word.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
 
-  function preloadWord(word) {
-    const safe = safeName(word);
-    if (blobUrls[safe] !== undefined) return;
-    blobUrls[safe] = null; // 占位，避免重复请求
-    fetch('./audio/' + safe + '.m4a')
-      .then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.blob();
-      })
-      .then(function (b) {
-        blobUrls[safe] = URL.createObjectURL(b);
-      })
-      .catch(function () {
-        blobUrls[safe] = null;
-      });
+  function audioSrc(word) {
+    return './audio/' + safeName(word) + '.m4a';
   }
 
-  function preloadWords(list) {
+  // 创建 Audio 元素并立即 load()，让浏览器提前完成缓冲与解码
+  function primeAudio(word, src) {
+    const safe = safeName(word);
+    if (audioEls[safe]) return audioEls[safe];
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = src || audioSrc(word);
+    audioEls[safe] = el;
+    try { el.load(); } catch (e) { /* ignore */ }
+    return el;
+  }
+
+  function pumpAudioQueue() {
+    while (loadingCount < MAX_PARALLEL && pendingWords.length) {
+      const word = pendingWords.shift();
+      const safe = safeName(word);
+      if (audioState[safe] !== 'queued') continue;
+
+      audioState[safe] = 'loading';
+      loadingCount++;
+      fetch(audioSrc(word))
+        .then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.blob();
+        })
+        .then(function (b) {
+          blobUrls[safe] = URL.createObjectURL(b);
+          audioState[safe] = 'ready';
+          if (!audioEls[safe]) primeAudio(word, blobUrls[safe]);
+        })
+        .catch(function () {
+          audioState[safe] = 'failed';
+          primeAudio(word);  // 退回源地址（已由 SW 缓存），仍可播
+        })
+        .then(function () {
+          loadingCount--;
+          pumpAudioQueue();
+        });
+    }
+  }
+
+  // urgent 为 true 时插到队首，保证当前题的音频最先下载
+  function preloadWord(word, urgent) {
+    if (!word) return;
+    const safe = safeName(word);
+    const st = audioState[safe];
+
+    if (st === 'queued') {
+      if (urgent) {
+        const i = pendingWords.indexOf(word);
+        if (i > 0) { pendingWords.splice(i, 1); pendingWords.unshift(word); }
+      }
+      return;
+    }
+    if (st) return;  // loading / ready / failed
+
+    audioState[safe] = 'queued';
+    if (urgent) pendingWords.unshift(word); else pendingWords.push(word);
+    pumpAudioQueue();
+  }
+
+  function preloadWords(list, urgent) {
     list.forEach(function (item) {
-      preloadWord(typeof item === 'string' ? item : item.en);
+      preloadWord(typeof item === 'string' ? item : item.en, urgent);
     });
   }
 
   function playWord(word) {
+    if (!word) return;
     const safe = safeName(word);
-    const url = blobUrls[safe];
+    const st = audioState[safe];
 
-    if (url) {
-      let audio = audioEls[safe];
-      if (!audio) {
-        audio = new Audio(url);
-        audioEls[safe] = audio;
-      }
-      try { audio.currentTime = 0; } catch (e) { /* ignore */ }
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () { speakWord(word); });
-      }
-      return;
-    }
+    // 还没就绪：插队优先加载，同时用现有元素直接播，不等整段下载完
+    if (st !== 'ready' && st !== 'failed') preloadWord(word, true);
 
-    // 还没预加载好：直接播源文件，同时触发预加载
-    preloadWord(word);
-    try {
-      const audio = new Audio('./audio/' + safe + '.m4a');
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () { speakWord(word); });
-      }
-    } catch (e) {
-      speakWord(word);
+    const el = audioEls[safe] || primeAudio(word, blobUrls[safe]);
+    try { el.currentTime = 0; } catch (e) { /* ignore */ }
+    const p = el.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () { speakWord(word); });
     }
   }
 
@@ -1314,6 +1351,9 @@
   }
 
   function startEnglish(questions, isReview) {
+    // 先把开场两题插队加载，再后台补齐整个词池
+    if (questions[0]) preloadWord(questions[0].target.en, true);
+    if (questions[1]) preloadWord(questions[1].target.en, true);
     preloadWords(getWordPool());
     engState.questions = questions;
     engState.current = 0;
@@ -1336,6 +1376,11 @@
   function renderEngQuestion() {
     const q = engState.questions[engState.current];
     if (!q) { finishEnglish(); return; }
+
+    // 当前题音频最高优先，下一题提前备好，点喇叭即刻发声
+    preloadWord(q.target.en, true);
+    const nextQ = engState.questions[engState.current + 1];
+    if (nextQ) preloadWord(nextQ.target.en, true);
 
     $('#eng-index').textContent = engState.current + 1;
     $('#eng-total').textContent = engState.questions.length;
@@ -1794,6 +1839,16 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     showScreen('home');
   });
+
+  // 页面空闲时后台把全部单词音频（约 1MB）拉进缓存，首次点喇叭也能秒响
+  function warmAllAudio() {
+    preloadWords(WORDS);
+  }
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(warmAllAudio, { timeout: 2500 });
+  } else {
+    setTimeout(warmAllAudio, 1500);
+  }
 })();
 
 // 注册 Service Worker（PWA 离线支持）
