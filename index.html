@@ -55,7 +55,7 @@
   .subject-desc { font-size: 13px; color: #8a9aab; }
 
   /* ---------- 配置页 ---------- */
-  #screen-math-config, #screen-english-config {
+  #screen-math-config, #screen-english, #screen-english-listen-config, #screen-english-read-config {
     height: 100vh; height: 100dvh;
     padding: 10px 20px 24px;
     overflow-y: auto; align-items: center;
@@ -71,9 +71,11 @@
   .config-title { font-size: 24px; font-weight: 800; text-align: center; }
   .config-tip { font-size: 14px; color: #8a9aab; text-align: center; margin: 6px 0 22px; }
   .topic-hint { font-size: 13px; color: #8a9aab; margin-top: 8px; }
-  #screen-english-config .config-content { justify-content: flex-start; padding-top: 8px; }
-  #screen-english-config .config-tip { margin-bottom: 16px; }
-  #screen-english-config .config-group { margin-bottom: 14px; }
+  #screen-english-listen-config .config-content,
+  #screen-english-read-config .config-content { justify-content: flex-start; padding-top: 8px; }
+  #screen-english-listen-config .config-tip,
+  #screen-english-read-config .config-tip { margin-bottom: 16px; }
+  #screen-english-listen-config .config-group { margin-bottom: 14px; }
 
   .config-group { width: 100%; margin-bottom: 16px; }
   .config-group > label { display: block; font-size: 15px; font-weight: 600; color: #6b7c8f; margin-bottom: 8px; }
@@ -198,10 +200,23 @@
   .eng-option.correct { border-color: var(--green); background: #effcf2; color: var(--green); }
   .eng-option.wrong { border-color: var(--red); background: #fff0ef; color: var(--red); }
 
-  /* 模式切换 */
-  .mode-options .opt { font-size: 16px; padding: 13px 8px; }
+  /* 英语玩法选择 */
+  .play-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .play-card {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 20px; background: #fff; border: 2px solid #e6eff8;
+    border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.05);
+    transition: transform .1s; text-align: left;
+  }
+  .play-card:active { transform: scale(.98); }
+  .play-icon { font-size: 36px; line-height: 1; }
+  .play-text { display: flex; flex-direction: column; gap: 3px; }
+  .play-name { font-size: 19px; font-weight: 800; color: #2c3e50; }
+  .play-desc { font-size: 13px; color: #8a9aab; }
 
   /* 主题点读：主题选择 */
+  .read-group-title { font-size: 15px; font-weight: 700; color: #6b7c8f; margin: 16px 4px 8px; }
+  .read-group-title:first-child { margin-top: 4px; }
   .read-topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .read-topic-card {
     display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -239,11 +254,11 @@
     transition: transform .1s, border-color .15s, box-shadow .15s;
   }
   .read-card:active { transform: scale(.95); }
-  .read-card .emoji { font-size: 32px; line-height: 1.1; }
+  .read-card .emoji { font-size: 34px; line-height: 1.1; }
   .read-card .word { font-size: 14px; font-weight: 700; color: var(--blue); opacity: 0; transition: opacity .2s; word-break: break-word; }
-  .read-card .zh { font-size: 12px; font-weight: 500; color: #8a9aab; opacity: 0; transition: opacity .2s; }
+  .read-card .zh { font-size: 13px; font-weight: 600; color: #6b7c8f; opacity: 1; }
   .read-card.revealed { border-color: #bcd7f0; box-shadow: 0 4px 14px rgba(74,144,217,.18); }
-  .read-card.revealed .word, .read-card.revealed .zh { opacity: 1; }
+  .read-card.revealed .word { opacity: 1; }
   .read-hint { text-align: center; font-size: 13px; color: #8a9aab; padding: 8px 0 0; }
 
   /* ---------- 结果页 ---------- */
@@ -314,7 +329,7 @@
         <span class="subject-name">数学</span>
         <span class="subject-desc">口算练习</span>
       </button>
-      <button class="subject-card english" data-go="english-config">
+      <button class="subject-card english" data-go="english">
         <span class="subject-icon">🔤</span>
         <span class="subject-name">英语</span>
         <span class="subject-desc">听音选词</span>
@@ -345,6 +360,8 @@
       <div class="options" id="op-options">
         <button class="opt active" data-op="add">加法</button>
         <button class="opt active" data-op="sub">减法</button>
+        <button class="opt" data-op="mul">乘法</button>
+        <button class="opt" data-op="div">除法</button>
       </div>
     </div>
 
@@ -426,70 +443,69 @@
   </div>
 </section>
 
-<!-- 英语配置页 -->
-<section id="screen-english-config" class="screen">
+<!-- 英语玩法选择 -->
+<section id="screen-english" class="screen">
   <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
   <div class="config-content">
     <div class="config-title">英语</div>
-    <div class="config-tip">选一种玩法开始吧</div>
+    <div class="config-tip">选一种玩法</div>
+
+    <div class="play-grid">
+      <button class="play-card" data-go="english-listen-config">
+        <span class="play-icon">🔊</span>
+        <span class="play-text">
+          <span class="play-name">听音选词</span>
+          <span class="play-desc">听发音，选出听到的单词</span>
+        </span>
+      </button>
+      <button class="play-card" data-go="english-read-config">
+        <span class="play-icon">👀</span>
+        <span class="play-text">
+          <span class="play-name">主题点读</span>
+          <span class="play-desc">点图片，听发音、看单词</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- 英语：听音选词配置 -->
+<section id="screen-english-listen-config" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="english">← 返回</button></div>
+  <div class="config-content">
+    <div class="config-title">听音选词</div>
+    <div class="config-tip">点喇叭听发音，选出听到的单词</div>
+
+    <div id="eng-topic-groups"></div>
+    <div class="topic-hint" id="eng-topic-hint"></div>
 
     <div class="config-group">
-      <div class="options" id="eng-mode-options">
-        <button class="opt active" data-mode="listen">听音选词</button>
-        <button class="opt" data-mode="read">主题点读</button>
+      <label>题数</label>
+      <div class="options" id="eng-count-options">
+        <button class="opt" data-count="10">10 题</button>
+        <button class="opt active" data-count="20">20 题</button>
+        <button class="opt" data-count="30">30 题</button>
       </div>
     </div>
 
-    <div id="eng-listen-panel">
-      <div class="config-group">
-        <label>一年级上册</label>
-        <div class="options" id="eng-topic-upper">
-          <button class="opt active" data-topic="school">文具</button>
-          <button class="opt active" data-topic="colors">颜色</button>
-          <button class="opt active" data-topic="animals">动物</button>
-          <button class="opt active" data-topic="numbers">数字</button>
-          <button class="opt active" data-topic="body">身体</button>
-          <button class="opt active" data-topic="food">食物</button>
-        </div>
-      </div>
+    <button id="btn-eng-start" class="btn-primary">开始练习</button>
+  </div>
+</section>
 
-      <div class="config-group">
-        <label>一年级下册</label>
-        <div class="options" id="eng-topic-lower">
-          <button class="opt" data-topic="classroom">教室</button>
-          <button class="opt" data-topic="room">房间</button>
-          <button class="opt" data-topic="family">家庭</button>
-          <button class="opt" data-topic="fruits">水果</button>
-          <button class="opt" data-topic="clothes">衣物</button>
-        </div>
-        <div class="topic-hint" id="eng-topic-hint"></div>
-      </div>
-
-      <div class="config-group">
-        <label>题数</label>
-        <div class="options" id="eng-count-options">
-          <button class="opt" data-count="10">10 题</button>
-          <button class="opt active" data-count="20">20 题</button>
-          <button class="opt" data-count="30">30 题</button>
-        </div>
-      </div>
-
-      <button id="btn-eng-start" class="btn-primary">开始练习</button>
-    </div>
-
-    <div id="eng-read-panel" style="display: none;">
-      <div class="config-group">
-        <label>点一个主题，看图片听发音</label>
-        <div class="read-topic-grid" id="eng-read-topics"></div>
-      </div>
-    </div>
+<!-- 英语：主题点读选择 -->
+<section id="screen-english-read-config" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="english">← 返回</button></div>
+  <div class="config-content">
+    <div class="config-title">主题点读</div>
+    <div class="config-tip">选一个主题，点图片听发音</div>
+    <div id="eng-read-topics"></div>
   </div>
 </section>
 
 <!-- 英语答题页 -->
 <section id="screen-english-quiz" class="screen">
   <div class="quiz-top">
-    <button id="btn-eng-back" class="quiz-back">← 首页</button>
+    <button id="btn-eng-back" class="quiz-back">← 返回</button>
     <span class="progress-text">第 <b id="eng-index">1</b> / <span id="eng-total">20</span> 题</span>
     <span class="timer" id="eng-timer">00:00</span>
   </div>
@@ -549,7 +565,7 @@
     <div class="title" id="read-scene-title"></div>
   </div>
   <div class="read-grid" id="read-grid"></div>
-  <div class="read-hint">点一下图片，听听它怎么读</div>
+  <div class="read-hint">点一下卡片，听发音、看英文</div>
 </section>
 
 <script>
@@ -672,7 +688,74 @@
     { en: 'skirt', zh: '裙子', emoji: '👗', topic: 'clothes' },
     { en: 'dress', zh: '连衣裙', emoji: '👗', topic: 'clothes' },
     { en: 'socks', zh: '袜子', emoji: '🧦', topic: 'clothes' },
-    { en: 'shoes', zh: '鞋子', emoji: '👟', topic: 'clothes' }
+    { en: 'shoes', zh: '鞋子', emoji: '👟', topic: 'clothes' },
+
+    /* ===== 二年级上册 ===== */
+    /* Family 家人 */
+    { en: 'parents', zh: '父母', emoji: '👫', topic: 'family2' },
+    { en: 'uncle', zh: '叔叔', emoji: '🧔', topic: 'family2' },
+    { en: 'aunt', zh: '阿姨', emoji: '👩‍🦰', topic: 'family2' },
+    { en: 'cousin', zh: '表亲', emoji: '🧒', topic: 'family2' },
+    { en: 'baby', zh: '宝宝', emoji: '👶', topic: 'family2' },
+
+    /* People 人物 */
+    { en: 'boy', zh: '男孩', emoji: '👦', topic: 'people' },
+    { en: 'girl', zh: '女孩', emoji: '👧', topic: 'people' },
+    { en: 'man', zh: '男人', emoji: '🧑', topic: 'people' },
+    { en: 'woman', zh: '女人', emoji: '👩', topic: 'people' },
+    { en: 'friend', zh: '朋友', emoji: '👥', topic: 'people' },
+    { en: 'teacher', zh: '老师', emoji: '🧑‍🏫', topic: 'people' },
+    { en: 'student', zh: '学生', emoji: '🧑‍🎓', topic: 'people' },
+
+    /* Community 社区 */
+    { en: 'hospital', zh: '医院', emoji: '🏥', topic: 'community' },
+    { en: 'cinema', zh: '电影院', emoji: '🎬', topic: 'community' },
+    { en: 'supermarket', zh: '超市', emoji: '🛒', topic: 'community' },
+    { en: 'bookstore', zh: '书店', emoji: '📚', topic: 'community' },
+    { en: 'library', zh: '图书馆', emoji: '📖', topic: 'community' },
+
+    /* Park 公园 */
+    { en: 'park', zh: '公园', emoji: '🏞️', topic: 'park' },
+    { en: 'lake', zh: '湖', emoji: '🌊', topic: 'park' },
+    { en: 'tree', zh: '树', emoji: '🌳', topic: 'park' },
+    { en: 'flower', zh: '花', emoji: '🌷', topic: 'park' },
+    { en: 'grass', zh: '草', emoji: '🌿', topic: 'park' },
+    { en: 'boat', zh: '小船', emoji: '⛵', topic: 'park' },
+    { en: 'hill', zh: '小山', emoji: '⛰️', topic: 'park' },
+
+    /* Holidays 节日 */
+    { en: 'Christmas', zh: '圣诞节', emoji: '🎄', topic: 'holidays' },
+    { en: 'gift', zh: '礼物', emoji: '🎁', topic: 'holidays' },
+    { en: 'card', zh: '卡片', emoji: '💌', topic: 'holidays' },
+    { en: 'bell', zh: '铃铛', emoji: '🔔', topic: 'holidays' },
+    { en: 'Santa', zh: '圣诞老人', emoji: '🎅', topic: 'holidays' },
+
+    /* ===== 二年级下册 ===== */
+    /* Playtime 运动 */
+    { en: 'football', zh: '足球', emoji: '⚽', topic: 'playtime' },
+    { en: 'basketball', zh: '篮球', emoji: '🏀', topic: 'playtime' },
+    { en: 'swim', zh: '游泳', emoji: '🏊', topic: 'playtime' },
+    { en: 'bike', zh: '自行车', emoji: '🚲', topic: 'playtime' },
+    { en: 'kite', zh: '风筝', emoji: '🪁', topic: 'playtime' },
+    { en: 'snowman', zh: '雪人', emoji: '⛄', topic: 'playtime' },
+
+    /* Weather 天气 */
+    { en: 'sunny', zh: '晴天', emoji: '☀️', topic: 'weather' },
+    { en: 'cloudy', zh: '多云', emoji: '☁️', topic: 'weather' },
+    { en: 'rainy', zh: '下雨', emoji: '🌧️', topic: 'weather' },
+    { en: 'snowy', zh: '下雪', emoji: '🌨️', topic: 'weather' },
+    { en: 'windy', zh: '刮风', emoji: '🌬️', topic: 'weather' },
+
+    /* Seasons 季节 */
+    { en: 'spring', zh: '春天', emoji: '🌱', topic: 'seasons' },
+    { en: 'summer', zh: '夏天', emoji: '🌞', topic: 'seasons' },
+    { en: 'autumn', zh: '秋天', emoji: '🍂', topic: 'seasons' },
+    { en: 'winter', zh: '冬天', emoji: '❄️', topic: 'seasons' },
+
+    /* Meals 三餐 */
+    { en: 'breakfast', zh: '早餐', emoji: '🍳', topic: 'meals' },
+    { en: 'lunch', zh: '午餐', emoji: '🍱', topic: 'meals' },
+    { en: 'dinner', zh: '晚餐', emoji: '🍽️', topic: 'meals' }
   ];
 
   /* 主题元信息：场景图标与名称 */
@@ -687,8 +770,25 @@
     room:      { name: '房间', scene: '🏠', sceneTitle: '我的房间' },
     family:    { name: '家庭', scene: '👨‍👩‍👧', sceneTitle: '我的家人' },
     fruits:    { name: '水果', scene: '🧺', sceneTitle: '水果篮' },
-    clothes:   { name: '衣物', scene: '👚', sceneTitle: '我的衣柜' }
+    clothes:   { name: '衣物', scene: '👚', sceneTitle: '我的衣柜' },
+    family2:   { name: '家人', scene: '👨‍👩‍👦', sceneTitle: '我的家人' },
+    people:    { name: '人物', scene: '👥', sceneTitle: '他们是谁' },
+    community: { name: '社区', scene: '🏙️', sceneTitle: '我们的社区' },
+    park:      { name: '公园', scene: '🏞️', sceneTitle: '公园里' },
+    holidays:  { name: '节日', scene: '🎄', sceneTitle: '快乐的节日' },
+    playtime:  { name: '运动', scene: '⚽', sceneTitle: '一起运动' },
+    weather:   { name: '天气', scene: '🌤️', sceneTitle: '今天的天气' },
+    seasons:   { name: '季节', scene: '🍂', sceneTitle: '四季' },
+    meals:     { name: '三餐', scene: '🍽️', sceneTitle: '一日三餐' }
   };
+
+  /* 年级 / 学期分组 */
+  const GRADES = [
+    { key: 'g1a', name: '一年级上册', topics: ['school', 'colors', 'animals', 'numbers', 'body', 'food'] },
+    { key: 'g1b', name: '一年级下册', topics: ['classroom', 'room', 'family', 'fruits', 'clothes'] },
+    { key: 'g2a', name: '二年级上册', topics: ['family2', 'people', 'community', 'park', 'holidays'] },
+    { key: 'g2b', name: '二年级下册', topics: ['playtime', 'weather', 'seasons', 'meals'] }
+  ];
 
   /* ---------- 工具 ---------- */
   const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -804,20 +904,59 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
   }
-  /* 优先播放预生成音频，失败时回退到语音合成 */
-  const audioCache = {};
+  /* 音频预加载与播放：先下载成 Blob，点击时几乎零等待 */
+  const blobUrls = {};
+  const audioEls = {};
+
+  function safeName(word) {
+    return word.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function preloadWord(word) {
+    const safe = safeName(word);
+    if (blobUrls[safe] !== undefined) return;
+    blobUrls[safe] = null; // 占位，避免重复请求
+    fetch('./audio/' + safe + '.m4a')
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.blob();
+      })
+      .then(function (b) {
+        blobUrls[safe] = URL.createObjectURL(b);
+      })
+      .catch(function () {
+        blobUrls[safe] = null;
+      });
+  }
+
+  function preloadWords(list) {
+    list.forEach(function (item) {
+      preloadWord(typeof item === 'string' ? item : item.en);
+    });
+  }
+
   function playWord(word) {
-    const safe = word.toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-    try {
-      let audio = audioCache[safe];
+    const safe = safeName(word);
+    const url = blobUrls[safe];
+
+    if (url) {
+      let audio = audioEls[safe];
       if (!audio) {
-        audio = new Audio('./audio/' + safe + '.m4a');
-        audio.preload = 'auto';
-        audioCache[safe] = audio;
+        audio = new Audio(url);
+        audioEls[safe] = audio;
       }
       try { audio.currentTime = 0; } catch (e) { /* ignore */ }
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () { speakWord(word); });
+      }
+      return;
+    }
+
+    // 还没预加载好：直接播源文件，同时触发预加载
+    preloadWord(word);
+    try {
+      const audio = new Audio('./audio/' + safe + '.m4a');
       const p = audio.play();
       if (p && typeof p.catch === 'function') {
         p.catch(function () { speakWord(word); });
@@ -840,7 +979,7 @@
      数学
      ========================================================= */
   const mathState = {
-    config: { difficulty: 'twenty-noCarry', ops: { add: true, sub: true }, count: 100 },
+    config: { difficulty: 'twenty-noCarry', ops: { add: true, sub: true, mul: false, div: false }, count: 100 },
     questions: [],
     current: 0,
     records: [],
@@ -858,19 +997,46 @@
     return DIFFICULTY[mathState.config.difficulty];
   }
 
+  /* 10 以内乘法：积不超过 10 */
+  function genMul() {
+    for (let i = 0; i < 300; i++) {
+      const a = randInt(1, 10);
+      const b = randInt(1, 10);
+      if (a * b > 10) continue;
+      return { a: a, b: b, op: '×', answer: a * b };
+    }
+    return { a: 2, b: 3, op: '×', answer: 6 };
+  }
+
+  /* 10 以内除法：被除数不超过 10，且能整除 */
+  function genDiv() {
+    for (let i = 0; i < 300; i++) {
+      const b = randInt(2, 10);
+      const q = randInt(1, 10);
+      const a = b * q;
+      if (a > 10) continue;
+      return { a: a, b: b, op: '÷', answer: q };
+    }
+    return { a: 6, b: 2, op: '÷', answer: 3 };
+  }
+
   function genQuestion() {
     const opList = [];
     if (mathState.config.ops.add) opList.push('+');
     if (mathState.config.ops.sub) opList.push('-');
+    if (mathState.config.ops.mul) opList.push('×');
+    if (mathState.config.ops.div) opList.push('÷');
     if (opList.length === 0) opList.push('+');
+
+    const op = pick(opList);
+    if (op === '×') return genMul();
+    if (op === '÷') return genDiv();
 
     const diff = resolveDiff();
     const max = diff.max;
     const carry = diff.carry;
 
     for (let i = 0; i < 500; i++) {
-      const op = pick(opList);
-
       if (op === '+') {
         let a, b;
         if (max <= 10) {
@@ -1072,11 +1238,9 @@
   /* =========================================================
      英语（听音选词）
      ========================================================= */
-  const UPPER_TOPICS = ['school', 'colors', 'animals', 'numbers', 'body', 'food'];
-
   const engState = {
     count: 20,
-    topics: new Set(UPPER_TOPICS),
+    topics: new Set(GRADES[0].topics),
     questions: [],
     current: 0,
     records: [],
@@ -1141,6 +1305,7 @@
   }
 
   function startEnglish(questions, isReview) {
+    preloadWords(getWordPool());
     engState.questions = questions;
     engState.current = 0;
     engState.records = [];
@@ -1333,10 +1498,15 @@
         btn.classList.add('active');
         return;
       }
-      mathState.config.ops.add =
-        !!document.querySelector('#op-options [data-op="add"].active');
-      mathState.config.ops.sub =
-        !!document.querySelector('#op-options [data-op="sub"].active');
+      const isOn = function (op) {
+        return !!document.querySelector('#op-options [data-op="' + op + '"].active');
+      };
+      mathState.config.ops = {
+        add: isOn('add'),
+        sub: isOn('sub'),
+        mul: isOn('mul'),
+        div: isOn('div')
+      };
     });
   });
 
@@ -1374,51 +1544,53 @@
     showScreen('home');
   });
 
-  // 英语：模式切换（听音选词 / 主题点读）
-  document.querySelectorAll('#eng-mode-options .opt').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('#eng-mode-options .opt')
-        .forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      const isListen = btn.dataset.mode === 'listen';
-      $('#eng-listen-panel').style.display = isListen ? 'block' : 'none';
-      $('#eng-read-panel').style.display = isListen ? 'none' : 'block';
-    });
-  });
-
   // 英语：主题点读
   function renderReadTopics() {
     const box = $('#eng-read-topics');
     box.innerHTML = '';
-    Object.keys(TOPICS).forEach(function (key) {
-      const meta = TOPICS[key];
-      const count = WORDS.filter(function (w) { return w.topic === key; }).length;
-      const card = document.createElement('button');
-      card.className = 'read-topic-card';
 
-      const scene = document.createElement('span');
-      scene.className = 'scene';
-      scene.textContent = meta.scene;
+    GRADES.forEach(function (g) {
+      const title = document.createElement('div');
+      title.className = 'read-group-title';
+      title.textContent = g.name;
+      box.appendChild(title);
 
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.textContent = meta.name;
+      const grid = document.createElement('div');
+      grid.className = 'read-topic-grid';
 
-      const cnt = document.createElement('span');
-      cnt.className = 'count';
-      cnt.textContent = count + ' 个词';
+      g.topics.forEach(function (key) {
+        const meta = TOPICS[key];
+        const count = WORDS.filter(function (w) { return w.topic === key; }).length;
+        const card = document.createElement('button');
+        card.className = 'read-topic-card';
 
-      card.appendChild(scene);
-      card.appendChild(name);
-      card.appendChild(cnt);
-      card.addEventListener('click', function () { openReadMode(key); });
-      box.appendChild(card);
+        const scene = document.createElement('span');
+        scene.className = 'scene';
+        scene.textContent = meta.scene;
+
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = meta.name;
+
+        const cnt = document.createElement('span');
+        cnt.className = 'count';
+        cnt.textContent = count + ' 个词';
+
+        card.appendChild(scene);
+        card.appendChild(name);
+        card.appendChild(cnt);
+        card.addEventListener('click', function () { openReadMode(key); });
+        grid.appendChild(card);
+      });
+
+      box.appendChild(grid);
     });
   }
 
   function openReadMode(topicKey) {
     const meta = TOPICS[topicKey];
     const words = WORDS.filter(function (w) { return w.topic === topicKey; });
+    preloadWords(words);
 
     $('#read-topic-name').textContent = meta.name;
     $('#read-scene-emoji').textContent = meta.scene;
@@ -1459,29 +1631,56 @@
 
   $('#btn-read-back').addEventListener('click', function () {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
-    showScreen('english-config');
+    showScreen('english-read-config');
   });
 
-  // 英语：练习范围（主题）多选，至少保留一个
-  const topicButtons = document.querySelectorAll('#eng-topic-upper .opt, #eng-topic-lower .opt');
-  topicButtons.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const topic = btn.dataset.topic;
-      if (btn.classList.contains('active')) {
-        if (engState.topics.size <= 1) return;
-        btn.classList.remove('active');
-        engState.topics.delete(topic);
-      } else {
-        btn.classList.add('active');
-        engState.topics.add(topic);
-      }
-      updateTopicHint();
+  // 英语：练习范围（按年级分组，可多选，至少保留一个）
+  function renderTopicGroups() {
+    const box = $('#eng-topic-groups');
+    box.innerHTML = '';
+
+    GRADES.forEach(function (g) {
+      const group = document.createElement('div');
+      group.className = 'config-group';
+
+      const label = document.createElement('label');
+      label.textContent = g.name;
+      group.appendChild(label);
+
+      const opts = document.createElement('div');
+      opts.className = 'options';
+
+      g.topics.forEach(function (topicKey) {
+        const btn = document.createElement('button');
+        btn.className = 'opt' + (engState.topics.has(topicKey) ? ' active' : '');
+        btn.dataset.topic = topicKey;
+        btn.textContent = TOPICS[topicKey].name;
+        btn.addEventListener('click', function () { toggleTopic(btn, topicKey); });
+        opts.appendChild(btn);
+      });
+
+      group.appendChild(opts);
+      box.appendChild(group);
     });
-  });
+  }
+
+  function toggleTopic(btn, topic) {
+    if (btn.classList.contains('active')) {
+      if (engState.topics.size <= 1) return;
+      btn.classList.remove('active');
+      engState.topics.delete(topic);
+    } else {
+      btn.classList.add('active');
+      engState.topics.add(topic);
+    }
+    updateTopicHint();
+  }
 
   function updateTopicHint() {
     $('#eng-topic-hint').textContent = '当前范围共 ' + getWordPool().length + ' 个单词';
   }
+
+  renderTopicGroups();
   updateTopicHint();
 
   // 英语配置
@@ -1507,10 +1706,10 @@
   $('#btn-eng-back').addEventListener('click', function () {
     const inProgress = engState.records.length > 0 &&
       engState.current < engState.questions.length;
-    if (inProgress && !window.confirm('中途返回首页，当前进度不会保存，确定吗？')) return;
+    if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
     clearInterval(engState.timerId);
     if (window.speechSynthesis) window.speechSynthesis.cancel();
-    showScreen('home');
+    showScreen('english-listen-config');
   });
 
   $('#btn-eng-restart').addEventListener('click', function () {
