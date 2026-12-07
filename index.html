@@ -350,7 +350,25 @@
   <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
   <div class="config-content">
     <div class="config-title">数学 · 口算</div>
-    <div class="config-tip">选好难度就可以开始啦</div>
+    <div class="config-tip">选好就可以开始啦</div>
+
+    <div class="config-group">
+      <label>练习方式</label>
+      <div class="options" id="mode-options">
+        <button class="opt active" data-mode="single">单项练习</button>
+        <button class="opt" data-mode="mixed">混合练习</button>
+      </div>
+    </div>
+
+    <div class="config-group">
+      <label>题型</label>
+      <div class="options" id="op-options">
+        <button class="opt active" data-op="add">加法</button>
+        <button class="opt" data-op="sub">减法</button>
+        <button class="opt" data-op="mul">乘法</button>
+        <button class="opt" data-op="div">除法</button>
+      </div>
+    </div>
 
     <div class="config-group">
       <label>难度</label>
@@ -359,21 +377,11 @@
     </div>
 
     <div class="config-group">
-      <label>题型</label>
-      <div class="options" id="op-options">
-        <button class="opt active" data-op="add">加法</button>
-        <button class="opt active" data-op="sub">减法</button>
-        <button class="opt" data-op="mul">乘法</button>
-        <button class="opt" data-op="div">除法</button>
-      </div>
-    </div>
-
-    <div class="config-group">
       <label>题数</label>
       <div class="options" id="count-options">
-        <button class="opt" data-count="20">20 题</button>
+        <button class="opt active" data-count="20">20 题</button>
         <button class="opt" data-count="50">50 题</button>
-        <button class="opt active" data-count="100">100 题</button>
+        <button class="opt" data-count="100">100 题</button>
       </div>
     </div>
 
@@ -989,7 +997,7 @@
      数学
      ========================================================= */
   const mathState = {
-    config: { difficulty: 'twenty-noCarry', ops: { add: true, sub: true, mul: false, div: false }, count: 100 },
+    config: { mode: 'single', difficulty: 'twenty-noCarry', ops: { add: true, sub: false, mul: false, div: false }, count: 20 },
     questions: [],
     current: 0,
     records: [],
@@ -1518,26 +1526,62 @@
 
   renderDifficulty();
 
-  document.querySelectorAll('#op-options .opt').forEach(function (btn) {
+  function syncOps() {
+    const isOn = function (op) {
+      return !!document.querySelector('#op-options [data-op="' + op + '"].active');
+    };
+    mathState.config.ops = {
+      add: isOn('add'),
+      sub: isOn('sub'),
+      mul: isOn('mul'),
+      div: isOn('div')
+    };
+  }
+
+  // 练习方式：单项（题型单选）/ 混合（题型多选）
+  document.querySelectorAll('#mode-options .opt').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      btn.classList.toggle('active');
-      const activeCount = document.querySelectorAll('#op-options .opt.active').length;
-      if (activeCount === 0) {
-        btn.classList.add('active');
-        return;
+      document.querySelectorAll('#mode-options .opt').forEach(function (b) {
+        b.classList.remove('active');
+      });
+      btn.classList.add('active');
+      mathState.config.mode = btn.dataset.mode;
+
+      if (mathState.config.mode === 'single') {
+        const actives = document.querySelectorAll('#op-options .opt.active');
+        actives.forEach(function (b, i) {
+          if (i > 0) b.classList.remove('active');
+        });
+        if (actives.length === 0) {
+          document.querySelector('#op-options [data-op="add"]').classList.add('active');
+        }
       }
-      const isOn = function (op) {
-        return !!document.querySelector('#op-options [data-op="' + op + '"].active');
-      };
-      mathState.config.ops = {
-        add: isOn('add'),
-        sub: isOn('sub'),
-        mul: isOn('mul'),
-        div: isOn('div')
-      };
+
+      syncOps();
       renderDifficulty();
     });
   });
+
+  document.querySelectorAll('#op-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (mathState.config.mode === 'single') {
+        document.querySelectorAll('#op-options .opt').forEach(function (b) {
+          b.classList.remove('active');
+        });
+        btn.classList.add('active');
+      } else {
+        btn.classList.toggle('active');
+        if (document.querySelectorAll('#op-options .opt.active').length === 0) {
+          btn.classList.add('active');
+          return;
+        }
+      }
+      syncOps();
+      renderDifficulty();
+    });
+  });
+
+  syncOps();
 
   document.querySelectorAll('#count-options .opt').forEach(function (btn) {
     btn.addEventListener('click', function () {
