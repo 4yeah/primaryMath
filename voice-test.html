@@ -40,6 +40,11 @@
   log('speechSynthesis: ' + (synth ? '支持' : '不支持'));
   log('SpeechSynthesisUtterance: ' + (window.SpeechSynthesisUtterance ? '支持' : '不支持'));
   log('secureContext: ' + (window.isSecureContext ? '是' : '否（http 局域网）'));
+  log('主屏幕模式(standalone): ' + (window.navigator.standalone
+    ? '是 —— iOS 上该模式下语音合成常失效，请改用 Safari 打开'
+    : '否'));
+  log('语音状态: speaking=' + (synth ? synth.speaking : '-') +
+      ' pending=' + (synth ? synth.pending : '-'));
 
   function listVoices() {
     var vs = synth ? synth.getVoices() : [];

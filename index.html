@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-08 19:43">
+<meta name="app-build" content="12-08 19:55">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -404,6 +404,12 @@
     font-size: clamp(22px, 6.4vw, 28px); font-weight: 800; color: #22303f;
     text-align: center; line-height: 1.45; max-width: 420px;
   }
+  .sent-replay {
+    padding: 9px 20px; font-size: 15px; font-weight: 700; color: var(--blue);
+    background: #eaf4ff; border: 2px solid #cfe4fa; border-radius: 999px;
+    transition: transform .1s;
+  }
+  .sent-replay:active { transform: scale(.96); }
   .sent-options {
     display: flex; flex-direction: column; gap: 10px;
     width: 100%; max-width: 420px;
@@ -868,6 +874,7 @@
     <div class="sent-zh" id="sent-prompt">这是我的书。</div>
     <div class="sent-options" id="sent-options"></div>
     <div class="feedback" id="sent-feedback"></div>
+    <button class="sent-replay" id="sent-replay">🔊 再听一遍</button>
   </div>
 </section>
 
@@ -1189,17 +1196,15 @@
 
   function speakText(text, opts) {
     opts = opts || {};
-    const done = function () {
-      if (typeof opts.onend === 'function') opts.onend();
+    // ok 为 false 表示朗读失败（不支持 / 被系统拦截），调用方据此放宽等待
+    const done = function (ok) {
+      if (typeof opts.onend === 'function') opts.onend(ok);
     };
-    if (!window.speechSynthesis || !text) { done(); return; }
+    if (!window.speechSynthesis || !text) { done(false); return; }
 
     clearTimeout(speakTimer);
-    try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
 
-    // cancel 后留一点缓冲再 speak，避免“先停一下再出声”的顿挫
-    speakTimer = setTimeout(function () {
-      speakTimer = null;
+    const speakNow = function () {
       try {
         const u = new SpeechSynthesisUtterance(text);
         const v = getBestEnglishVoice();
@@ -1212,16 +1217,25 @@
         u.rate = opts.rate || 0.92;
         u.pitch = 1;
         let fired = false;
-        const finish = function () {
+        const finish = function (ok) {
           if (fired) return;
           fired = true;
-          done();
+          done(ok);
         };
-        u.onend = finish;
-        u.onerror = finish;
+        u.onend = function () { finish(true); };
+        u.onerror = function () { finish(false); };
         window.speechSynthesis.speak(u);
-      } catch (e) { done(); }
-    }, 70);
+      } catch (e) { done(false); }
+    };
+
+    const synth = window.speechSynthesis;
+    // 必须同步调用：iOS 只在用户点击的同步栈内接受首次 speak，
+    // 任何 setTimeout 延迟都会被静默拒绝（表现为完全没声音）。
+    // 正在朗读时先打断；没在朗读就不 cancel，避免 Chrome 上吞掉开头。
+    if (synth.speaking || synth.pending) {
+      try { synth.cancel(); } catch (e) { /* ignore */ }
+    }
+    speakNow();
   }
 
   function speakWord(text, rate) {
@@ -2921,6 +2935,7 @@
     answered: false,
     startTime: 0,
     timerId: null,
+    nextTimer: null,
     reviewMode: false,
   };
 
@@ -3000,6 +3015,16 @@
     });
   }
 
+  /* 跳题定时器：重播时可重排，避免朗读被切走 */
+  function sentScheduleNext(delay) {
+    clearTimeout(sentState.nextTimer);
+    sentState.nextTimer = setTimeout(function () {
+      const scr = document.getElementById('screen-english-sent-quiz');
+      if (!scr || !scr.classList.contains('active')) return;
+      nextSent();
+    }, delay);
+  }
+
   function answerSent(btn, chosen) {
     if (sentState.answered) return;
     sentState.answered = true;
@@ -3025,20 +3050,17 @@
     }
 
     // 无论对错都朗读正确句子，读完再进下一题（避免固定延时把句子切断）
-    let moved = false;
-    const goNext = function () {
-      if (moved) return;
-      moved = true;
-      // 已经离开答题页（返回/重开）就不再推进
-      const scr = document.getElementById('screen-english-sent-quiz');
-      if (!scr || !scr.classList.contains('active')) return;
-      nextSent();
-    };
-    speakText(q.target.en, { rate: 0.86, onend: function () { setTimeout(goNext, 320); } });
+    speakText(q.target.en, {
+      rate: 0.86,
+      onend: function (ok) {
+        // 朗读失败时不要 320ms 就跳走，留出看清答案的时间
+        sentScheduleNext(ok === false ? 2600 : 320);
+      }
+    });
 
     // 兜底：语音不可用或 onend 不触发时按句子长度估算
     const words = q.target.en.split(/\s+/).length;
-    setTimeout(goNext, Math.max(2800, 1200 + words * 430));
+    sentScheduleNext(Math.max(2800, 1200 + words * 430));
   }
 
   function nextSent() {
@@ -3141,11 +3163,27 @@
     startSent(generateSentQuestions(sentState.config.count), false);
   });
 
+  // 手动重播：自动朗读被系统拦掉（静音开关、手势限制）时用来补听
+  $('#sent-replay').addEventListener('click', function () {
+    const q = sentState.questions[sentState.current];
+    if (!q) return;
+    const words = q.target.en.split(/\s+/).length;
+    clearTimeout(sentState.nextTimer);
+    speakText(q.target.en, {
+      rate: 0.86,
+      onend: function (ok) {
+        if (sentState.answered) sentScheduleNext(ok === false ? 2600 : 320);
+      }
+    });
+    if (sentState.answered) sentScheduleNext(Math.max(2800, 1200 + words * 430));
+  });
+
   $('#btn-sent-back').addEventListener('click', function () {
     const inProgress = sentState.records.length > 0 &&
       sentState.current < sentState.questions.length;
     if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
     clearInterval(sentState.timerId);
+    clearTimeout(sentState.nextTimer);
     stopSpeak();
     showScreen('english-sent-config');
   });
@@ -3157,6 +3195,7 @@
 
   $('#btn-sent-home').addEventListener('click', function () {
     clearInterval(sentState.timerId);
+    clearTimeout(sentState.nextTimer);
     stopSpeak();
     showScreen('home');
   });
