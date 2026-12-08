@@ -1,8 +1,9 @@
 /* 口算小能手 Service Worker —— 离线缓存 */
-const CACHE_NAME = 'kousuan-v17';
+const CACHE_NAME = 'kousuan-v18';
 const ASSETS = [
   './',
   './index.html',
+  './cn-data.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -51,7 +52,11 @@ function fetchWithTimeout(request, ms) {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  if (event.request.mode === 'navigate') {
+  const isNavigate = event.request.mode === 'navigate';
+  // 页面与字表数据走网络优先，保证推送后能立刻拿到新内容
+  const isData = /\/cn-data\.js(\?|$)/.test(event.request.url);
+
+  if (isNavigate || isData) {
     event.respondWith(
       fetchWithTimeout(event.request, 3000)
         .then((response) => {
@@ -64,8 +69,11 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match(event.request)
-            .then((cached) => cached || caches.match('./index.html'))
+          caches.match(event.request).then((cached) => {
+            if (cached) return cached;
+            if (isNavigate) return caches.match('./index.html');
+            return new Response('', { status: 504, statusText: 'Offline' });
+          })
         )
     );
     return;
