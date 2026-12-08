@@ -76,6 +76,7 @@ elif git -c http.proxy="$PROXY" -c https.proxy="$PROXY" push origin "$BRANCH"; t
 else
   echo ""
   echo "❌ 推送失败，请检查网络 / 代理 / 远程仓库权限"
+  echo "   提交已保存在本地，网络恢复后再次双击本脚本即可重试"
   pause
   exit 1
 fi
