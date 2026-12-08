@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-08 19:56">
+<meta name="app-build" content="12-08 20:03">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -410,6 +410,11 @@
     transition: transform .1s;
   }
   .sent-replay:active { transform: scale(.96); }
+  .tts-warn {
+    margin-top: 10px; padding: 10px 12px;
+    font-size: 13px; line-height: 1.5; color: #b3550f;
+    background: #fff6e8; border: 1px solid #f5d9b0; border-radius: 10px;
+  }
   .sent-options {
     display: flex; flex-direction: column; gap: 10px;
     width: 100%; max-width: 420px;
@@ -855,6 +860,9 @@
         <button class="opt" data-count="30">30 题</button>
       </div>
       <div class="topic-hint" id="sent-range-hint"></div>
+      <div class="tts-warn" id="sent-tts-warn" style="display:none">
+        当前浏览器不支持语音朗读，换用 Chrome / Edge 打开即可听到发音
+      </div>
     </div>
 
     <button id="btn-sent-start" class="btn-primary">开始练习</button>
@@ -3169,6 +3177,13 @@
 
   renderSentBooks();
   updateSentHint();
+
+  /* 部分国产浏览器（小米浏览器、微信内置等）裁掉了 Web Speech API */
+  const SENT_TTS_OK = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  if (!SENT_TTS_OK) {
+    $('#sent-tts-warn').style.display = '';
+    $('#sent-replay').style.display = 'none';
+  }
 
   $('#btn-sent-start').addEventListener('click', function () {
     warmUpTTS();

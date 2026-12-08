@@ -1,5 +1,5 @@
 /* 口算小能手 Service Worker —— 离线缓存 */
-const CACHE_NAME = 'kousuan-v26';
+const CACHE_NAME = 'kousuan-v27';
 const ASSETS = [
   './',
   './index.html',
