@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-08 09:21">
+<meta name="app-build" content="12-08 19:43">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -61,7 +61,7 @@
   .subject-desc { font-size: 13px; color: #8a9aab; }
 
   /* ---------- 配置页 ---------- */
-  #screen-math-config, #screen-english, #screen-english-listen-config, #screen-english-read-config, #screen-chinese-config {
+  #screen-math, #screen-math-config, #screen-math-word-config, #screen-english, #screen-english-listen-config, #screen-english-read-config, #screen-english-sent-config, #screen-chinese-config {
     height: 100vh; height: 100dvh;
     padding: 10px 20px 24px;
     overflow-y: auto; align-items: center;
@@ -120,7 +120,7 @@
   .btn-primary:active { transform: scale(.97); }
 
   /* ---------- 数学答题页 ---------- */
-  #screen-quiz, #screen-cn-quiz {
+  #screen-quiz, #screen-cn-quiz, #screen-math-word-quiz {
     height: 100vh; height: 100dvh;
     padding: 10px 16px 0;
   }
@@ -185,6 +185,25 @@
   .key:active { transform: scale(.94); background: #dfeaf7; }
   .key.backspace { color: var(--red); background: #ffeded; }
   .key.confirm { color: #fff; background: linear-gradient(135deg, #34c759, #4cd964); }
+  .key.cmp { font-size: 30px; color: #fff; background: linear-gradient(135deg, #5aa9f0, #4a90d9); }
+
+  /* ---------- 数学应用题 ---------- */
+  .word-main {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+  }
+  .word-prompt {
+    width: 100%; max-width: 460px;
+    padding: 18px 20px;
+    font-size: clamp(19px, 5.2vw, 23px); line-height: 1.65; font-weight: 600;
+    color: #22303f; text-align: left;
+    background: #fff; border-radius: 18px;
+    border: 2px solid #e6eff8; box-shadow: 0 6px 18px rgba(0,0,0,.05);
+  }
+  .word-answer { min-width: 120px; height: 74px; }
+  #word-compare-keypad { grid-template-columns: repeat(2, 1fr); }
+  .word-wrong { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .word-wrong .q { font-size: 15px; line-height: 1.5; font-weight: 600; }
 
   /* ---------- 英语答题页 ---------- */
   #screen-english-quiz {
@@ -282,14 +301,14 @@
   .read-hint { text-align: center; font-size: 13px; color: #8a9aab; padding: 8px 0 0; }
 
   /* ---------- 结果页 ---------- */
-  #screen-result, #screen-english-result, #screen-cn-result {
+  #screen-result, #screen-english-result, #screen-cn-result, #screen-english-sent-result, #screen-math-word-result {
     height: 100vh; height: 100dvh;
     padding: 24px 20px; overflow-y: auto;
     align-items: center; gap: 16px;
   }
   .result-header { text-align: center; }
   .result-emoji { font-size: 56px; line-height: 1; }
-  #result-title, #eng-result-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  #result-title, #eng-result-title, #word-result-title { font-size: 24px; font-weight: 800; margin-top: 4px; }
 
   .result-stats { display: flex; gap: 12px; width: 100%; max-width: 420px; }
   .stat {
@@ -340,10 +359,71 @@
   .cn-choice:active { transform: scale(.97); }
   .cn-choice.correct { border-color: var(--green); background: #effcf2; color: var(--green); }
   .cn-choice.wrong { border-color: var(--red); background: #fff0ef; color: var(--red); }
+
+  /* ---------- 语文：连线配对 ---------- */
+  .cn-link-hint { font-size: 14px; color: #8a9aab; text-align: center; }
+  .cn-link {
+    position: relative; width: 100%; max-width: 440px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 44px;
+  }
+  .cn-link-col { display: flex; flex-direction: column; gap: 10px; }
+  .cn-link-item {
+    height: 56px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; color: #2c3e50;
+    background: #fff; border: 2px solid #e2ebf5; border-radius: 14px;
+    transition: all .12s;
+  }
+  .cn-link-item.pinyin { font-size: 21px; letter-spacing: .5px; }
+  .cn-link-item:active { transform: scale(.97); }
+  .cn-link-item.sel { border-color: var(--blue); background: #eaf4ff; box-shadow: 0 0 0 3px rgba(74,144,217,.18); }
+  .cn-link-item.matched { border-color: var(--green); background: #effcf2; color: var(--green); }
+  .cn-link-item.bad { border-color: var(--red); background: #fff0ef; color: var(--red); animation: linkShake .32s; }
+  .cn-link-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .cn-link-lines line { stroke: var(--green); stroke-width: 3; stroke-linecap: round; }
+  .eng-wrong-item .cn-link-review { flex: 1; font-size: 15px; line-height: 1.5; font-weight: 600; }
+  @keyframes linkShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
   #cn-book-options .opt { flex: 1 1 calc(50% - 4px); }
   #cn-unit-options { flex-direction: column; gap: 8px; }
   #cn-unit-options .options { width: 100%; }
   #cn-unit-options .options .opt { flex: 0 0 calc(25% - 6px); min-width: 0; font-size: 14px; padding: 11px 4px; }
+
+  /* ---------- 英语：看句选句 ---------- */
+  #screen-english-sent-quiz {
+    height: 100vh; height: 100dvh;
+    padding: 10px 16px 24px;
+  }
+  .sent-main {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+  }
+  .sent-zh {
+    font-size: clamp(22px, 6.4vw, 28px); font-weight: 800; color: #22303f;
+    text-align: center; line-height: 1.45; max-width: 420px;
+  }
+  .sent-options {
+    display: flex; flex-direction: column; gap: 10px;
+    width: 100%; max-width: 420px;
+  }
+  .sent-option {
+    padding: 14px 16px; background: #fff; border: 2px solid #e2ebf5; border-radius: 14px;
+    font-size: clamp(15px, 4.2vw, 17px); font-weight: 600; color: #2c3e50;
+    text-align: left; line-height: 1.4; transition: all .12s;
+  }
+  .sent-option:active { transform: scale(.98); }
+  .sent-option.correct { border-color: var(--green); background: #effcf2; color: var(--green); }
+  .sent-option.wrong { border-color: var(--red); background: #fff0ef; color: var(--red); }
+  #sent-book-options .opt { flex: 1 1 calc(50% - 4px); }
+  #sent-feedback { font-size: 16px; line-height: 1.4; }
+  .sent-wrong {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 14px; background: #fff; border-radius: 12px;
+  }
+  .sent-wrong .zh { font-size: 16px; font-weight: 700; color: #2c3e50; }
+  .sent-wrong .en { font-size: 14px; font-weight: 600; color: var(--blue); }
 
   .result-actions {
     display: flex; flex-direction: column; gap: 10px;
@@ -368,10 +448,10 @@
     <h1>学习小能手</h1>
     <p class="subtitle">选择要练习的科目</p>
     <div class="subject-grid">
-      <button class="subject-card math" data-go="math-config">
+      <button class="subject-card math" data-go="math">
         <span class="subject-icon">🧮</span>
         <span class="subject-name">数学</span>
-        <span class="subject-desc">口算练习</span>
+        <span class="subject-desc">口算 · 应用题</span>
       </button>
       <button class="subject-card english" data-go="english">
         <span class="subject-icon">🔤</span>
@@ -388,9 +468,35 @@
   </div>
 </section>
 
+<!-- 数学玩法选择 -->
+<section id="screen-math" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
+  <div class="config-content">
+    <div class="config-title">数学</div>
+    <div class="config-tip">选一种玩法</div>
+
+    <div class="play-grid">
+      <button class="play-card" data-go="math-config">
+        <span class="play-icon">🧮</span>
+        <span class="play-text">
+          <span class="play-name">口算练习</span>
+          <span class="play-desc">加减乘除，数字键盘作答</span>
+        </span>
+      </button>
+      <button class="play-card" data-go="math-word-config">
+        <span class="play-icon">📝</span>
+        <span class="play-text">
+          <span class="play-name">应用题</span>
+          <span class="play-desc">读题算一算，还能比大小</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
 <!-- 数学配置页 -->
 <section id="screen-math-config" class="screen">
-  <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
+  <div class="page-top"><button class="back-btn" data-go="math">← 返回</button></div>
   <div class="config-content">
     <div class="config-title">数学 · 口算</div>
     <div class="config-tip">选好就可以开始啦</div>
@@ -497,6 +603,107 @@
   </div>
 </section>
 
+<!-- 数学：应用题配置 -->
+<section id="screen-math-word-config" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="math">← 返回</button></div>
+  <div class="config-content">
+    <div class="config-title">数学 · 应用题</div>
+    <div class="config-tip">读一读题目，算出答案</div>
+
+    <div class="config-group">
+      <label>年级</label>
+      <div class="options" id="word-level-options">
+        <button class="opt active" data-level="g1a">一年级上册</button>
+        <button class="opt" data-level="g1b">一年级下册</button>
+      </div>
+      <div class="topic-hint" id="word-level-hint"></div>
+    </div>
+
+    <div class="config-group">
+      <label>题数</label>
+      <div class="options" id="word-count-options">
+        <button class="opt active" data-count="10">10 题</button>
+        <button class="opt" data-count="20">20 题</button>
+        <button class="opt" data-count="30">30 题</button>
+      </div>
+    </div>
+
+    <button id="btn-word-start" class="btn-primary">开始练习</button>
+  </div>
+</section>
+
+<!-- 数学：应用题答题 -->
+<section id="screen-math-word-quiz" class="screen">
+  <div class="quiz-top">
+    <button id="btn-word-back" class="quiz-back">← 返回</button>
+    <span class="progress-text">第 <b id="word-index">1</b> / <span id="word-total">10</span> 题</span>
+    <span class="timer" id="word-timer">00:00</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="word-progress-fill"></div></div>
+
+  <div class="word-main">
+    <div class="word-prompt" id="word-prompt"></div>
+    <div class="answer-box word-answer" id="word-answer-box"><span id="word-answer-text">?</span></div>
+    <div class="feedback" id="word-feedback"></div>
+  </div>
+
+  <div class="keypad" id="word-keypad">
+    <button class="key" data-key="1">1</button>
+    <button class="key" data-key="2">2</button>
+    <button class="key" data-key="3">3</button>
+    <button class="key" data-key="4">4</button>
+    <button class="key" data-key="5">5</button>
+    <button class="key" data-key="6">6</button>
+    <button class="key" data-key="7">7</button>
+    <button class="key" data-key="8">8</button>
+    <button class="key" data-key="9">9</button>
+    <button class="key backspace" data-key="back">⌫</button>
+    <button class="key" data-key="0">0</button>
+    <button class="key confirm" data-key="ok">✓</button>
+  </div>
+
+  <div class="keypad" id="word-compare-keypad" style="display:none">
+    <button class="key cmp" data-key="&gt;">＞</button>
+    <button class="key cmp" data-key="&lt;">＜</button>
+    <button class="key cmp" data-key="=">＝</button>
+    <button class="key confirm" data-key="ok">✓</button>
+  </div>
+</section>
+
+<!-- 数学：应用题结果 -->
+<section id="screen-math-word-result" class="screen">
+  <div class="result-header">
+    <div class="result-emoji" id="word-result-emoji">🎉</div>
+    <h2 id="word-result-title">练习完成</h2>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat">
+      <div class="stat-value"><span id="word-result-score">0</span><span class="stat-unit">/<span id="word-result-total">10</span></span></div>
+      <div class="stat-label">答对题数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="word-result-rate">0%</div>
+      <div class="stat-label">正确率</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="word-result-time">00:00</div>
+      <div class="stat-label">用时</div>
+    </div>
+  </div>
+
+  <div class="wrong-section">
+    <div class="wrong-title">错题回顾</div>
+    <div id="word-wrong-list" class="wrong-list"></div>
+  </div>
+
+  <div class="result-actions">
+    <button id="btn-word-review" class="btn-primary">错题重做</button>
+    <button id="btn-word-restart" class="btn-secondary">再来一次</button>
+    <button id="btn-word-home" class="btn-ghost">返回首页</button>
+  </div>
+</section>
+
 <!-- 英语玩法选择 -->
 <section id="screen-english" class="screen">
   <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
@@ -517,6 +724,13 @@
         <span class="play-text">
           <span class="play-name">主题点读</span>
           <span class="play-desc">点图片，听发音、看单词</span>
+        </span>
+      </button>
+      <button class="play-card" data-go="english-sent-config">
+        <span class="play-icon">💬</span>
+        <span class="play-text">
+          <span class="play-name">看句选句</span>
+          <span class="play-desc">看中文，选英文句子，听朗读</span>
         </span>
       </button>
     </div>
@@ -615,6 +829,82 @@
   </div>
 </section>
 
+<!-- 英语：看句选句配置 -->
+<section id="screen-english-sent-config" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="english">← 返回</button></div>
+  <div class="config-content">
+    <div class="config-title">看句选句</div>
+    <div class="config-tip">看中文句子，选出对应的英文</div>
+
+    <div class="config-group">
+      <label>年级</label>
+      <div class="options" id="sent-book-options"></div>
+    </div>
+
+    <div class="config-group">
+      <label>题数</label>
+      <div class="options" id="sent-count-options">
+        <button class="opt active" data-count="10">10 题</button>
+        <button class="opt" data-count="20">20 题</button>
+        <button class="opt" data-count="30">30 题</button>
+      </div>
+      <div class="topic-hint" id="sent-range-hint"></div>
+    </div>
+
+    <button id="btn-sent-start" class="btn-primary">开始练习</button>
+  </div>
+</section>
+
+<!-- 英语：看句选句答题 -->
+<section id="screen-english-sent-quiz" class="screen">
+  <div class="quiz-top">
+    <button id="btn-sent-back" class="quiz-back">← 返回</button>
+    <span class="progress-text">第 <b id="sent-index">1</b> / <span id="sent-total">10</span> 题</span>
+    <span class="timer" id="sent-timer">00:00</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="sent-progress-fill"></div></div>
+
+  <div class="sent-main">
+    <div class="sent-zh" id="sent-prompt">这是我的书。</div>
+    <div class="sent-options" id="sent-options"></div>
+    <div class="feedback" id="sent-feedback"></div>
+  </div>
+</section>
+
+<!-- 英语：看句选句结果 -->
+<section id="screen-english-sent-result" class="screen">
+  <div class="result-header">
+    <div class="result-emoji" id="sent-result-emoji">🎉</div>
+    <h2 id="sent-result-title">练习完成</h2>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat">
+      <div class="stat-value"><span id="sent-result-score">0</span><span class="stat-unit">/<span id="sent-result-total">10</span></span></div>
+      <div class="stat-label">答对题数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="sent-result-rate">0%</div>
+      <div class="stat-label">正确率</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="sent-result-time">00:00</div>
+      <div class="stat-label">用时</div>
+    </div>
+  </div>
+
+  <div class="wrong-section">
+    <div class="wrong-title">错题回顾</div>
+    <div id="sent-wrong-list" class="wrong-list"></div>
+  </div>
+
+  <div class="result-actions">
+    <button id="btn-sent-review" class="btn-primary">错题重做</button>
+    <button id="btn-sent-restart" class="btn-secondary">再来一次</button>
+    <button id="btn-sent-home" class="btn-ghost">返回首页</button>
+  </div>
+</section>
+
 <!-- 语文：配置 -->
 <section id="screen-chinese-config" class="screen">
   <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
@@ -639,6 +929,7 @@
         <button class="opt active" data-type="pinyin">看字选拼音</button>
         <button class="opt" data-type="char">看拼音选字</button>
         <button class="opt" data-type="stroke">数笔画</button>
+        <button class="opt" data-type="link">连线配对</button>
         <button class="opt" data-type="mix">混合</button>
       </div>
     </div>
@@ -668,6 +959,12 @@
   <div class="quiz-main">
     <div class="cn-prompt" id="cn-prompt">花</div>
     <div class="cn-choices" id="cn-choices"></div>
+    <div class="cn-link-hint" id="cn-link-hint" style="display:none">先点左边的字，再点右边的拼音</div>
+    <div class="cn-link" id="cn-link" style="display:none">
+      <svg class="cn-link-lines" id="cn-link-lines"></svg>
+      <div class="cn-link-col" id="cn-link-left"></div>
+      <div class="cn-link-col" id="cn-link-right"></div>
+    </div>
     <div class="answer-box" id="cn-answer-box"><span id="cn-answer-text">?</span></div>
     <div class="feedback" id="cn-feedback"></div>
   </div>
@@ -740,6 +1037,7 @@
 <!-- 静态数据文件：语文识字表、英语词库（改数据只需改这两个） -->
 <script src="./cn-data.js"></script>
 <script src="./en-data.js"></script>
+<script src="./en-sent-data.js"></script>
 
 <script>
 (function () {
@@ -858,37 +1156,76 @@
     }
     if (en.length === 0) return null;
 
+    // 本地语音：无需联网、逐词不卡顿，优先使用
+    const localEn = en.filter(function (v) { return v.localService; });
+    const prefer = localEn.length ? localEn : en;
+
     for (let i = 0; i < GOOD_VOICES.length; i++) {
       const key = GOOD_VOICES[i];
-      const hit = en.find(function (v) {
+      const hit = prefer.find(function (v) {
         return (v.name || '').toLowerCase().indexOf(key) !== -1;
       });
       if (hit) return hit;
     }
 
-    const local = en.find(function (v) { return v.localService; });
-    if (local) return local;
+    if (localEn.length) {
+      const localUs = localEn.find(function (v) { return /en[-_]US/i.test(v.lang); });
+      return localUs || localEn[0];
+    }
 
     const us = en.find(function (v) { return /en[-_]US/i.test(v.lang); });
     return us || en[0];
   }
 
-  function speakWord(text) {
+  // 延迟 speak 的定时器：cancel 之后立刻 speak，部分浏览器会把这一句静默丢弃
+  let speakTimer = null;
+
+  function stopSpeak() {
+    clearTimeout(speakTimer);
+    speakTimer = null;
     if (!window.speechSynthesis) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const v = getBestEnglishVoice();
-      if (v) {
-        u.voice = v;
-        u.lang = v.lang;
-      } else {
-        u.lang = 'en-US';
-      }
-      u.rate = 0.92;
-      u.pitch = 1;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* ignore */ }
+    try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+
+  function speakText(text, opts) {
+    opts = opts || {};
+    const done = function () {
+      if (typeof opts.onend === 'function') opts.onend();
+    };
+    if (!window.speechSynthesis || !text) { done(); return; }
+
+    clearTimeout(speakTimer);
+    try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+
+    // cancel 后留一点缓冲再 speak，避免“先停一下再出声”的顿挫
+    speakTimer = setTimeout(function () {
+      speakTimer = null;
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        const v = getBestEnglishVoice();
+        if (v) {
+          u.voice = v;
+          u.lang = v.lang;
+        } else {
+          u.lang = 'en-US';
+        }
+        u.rate = opts.rate || 0.92;
+        u.pitch = 1;
+        let fired = false;
+        const finish = function () {
+          if (fired) return;
+          fired = true;
+          done();
+        };
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+      } catch (e) { done(); }
+    }, 70);
+  }
+
+  function speakWord(text, rate) {
+    speakText(text, { rate: rate });
   }
   /* 音频预加载与播放：提前下载成 Blob + 预建元素解码，点击几乎零等待 */
   const blobUrls = {};    // safe -> blob url
@@ -975,6 +1312,7 @@
 
   function playWord(word) {
     if (!word) return;
+    stopSpeak(); // 播放单词音频前先停掉语音合成，避免两路声音叠在一起
     const safe = safeName(word);
     const st = audioState[safe];
 
@@ -1273,6 +1611,440 @@
   }
 
   /* =========================================================
+     数学（应用题）
+     ========================================================= */
+  const wordState = {
+    config: { level: 'g1a', count: 10 },
+    questions: [],
+    current: 0,
+    records: [],
+    input: '',
+    answered: false,
+    startTime: 0,
+    timerId: null,
+    reviewMode: false,
+  };
+
+  const WORD_LEVELS = [
+    { key: 'g1a', name: '一年级上册', max: 10, hint: '10 以内加减法，另含比大小（填 ＞ ＜ ＝）' },
+    { key: 'g1b', name: '一年级下册', max: 20, hint: '20 以内加减法，另含比大小（填 ＞ ＜ ＝）' }
+  ];
+
+  function wordLevel() {
+    return WORD_LEVELS.filter(function (l) {
+      return l.key === wordState.config.level;
+    })[0] || WORD_LEVELS[0];
+  }
+
+  /* 比较题：生成两个数（约 15% 相等）及对应符号 */
+  function wordCmpPair(max) {
+    const a = randInt(1, max);
+    let b = randInt(1, max);
+    if (Math.random() < 0.15) b = a;
+    else if (b === a) b = a === max ? a - 1 : a + 1;
+    return { a: a, b: b, answer: a > b ? '>' : (a < b ? '<' : '=') };
+  }
+
+  /* 应用题模板：kind=number 填数字；kind=compare 填 ＞ ＜ ＝；levels 限定年级 */
+  const WORD_TEMPLATES = [
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(2, max - 1);
+        const b = randInt(1, max - a);
+        return {
+          text: '小明有 ' + a + ' 个苹果，妈妈又给了他 ' + b + ' 个。现在小明一共有多少个苹果？',
+          answer: a + b
+        };
+      }
+    },
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(2, max - 1);
+        const b = randInt(1, max - a);
+        return {
+          text: '树上有 ' + a + ' 只小鸟，又飞来了 ' + b + ' 只。现在树上一共有多少只小鸟？',
+          answer: a + b
+        };
+      }
+    },
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(3, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '盘子里有 ' + a + ' 个饺子，小明吃了 ' + b + ' 个。盘子里还剩多少个饺子？',
+          answer: a - b
+        };
+      }
+    },
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(3, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '篮子里有 ' + a + ' 个鸡蛋，妈妈用掉了 ' + b + ' 个。篮子里还剩多少个鸡蛋？',
+          answer: a - b
+        };
+      }
+    },
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(3, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '书架上原来有 ' + a + ' 本书，小红借走了 ' + b + ' 本。书架上还剩多少本书？',
+          answer: a - b
+        };
+      }
+    },
+    {
+      kind: 'compare',
+      build: function (max) {
+        const p = wordCmpPair(max);
+        return {
+          text: '小明有 ' + p.a + ' 颗糖，小红有 ' + p.b + ' 颗糖。比一比：' + p.a +
+            ' ○ ' + p.b + '，○ 里应该填什么？',
+          answer: p.answer
+        };
+      }
+    },
+    {
+      kind: 'compare',
+      build: function (max) {
+        const p = wordCmpPair(max);
+        return {
+          text: '第一行摆了 ' + p.a + ' 个圆片，第二行摆了 ' + p.b + ' 个圆片。比一比：' + p.a +
+            ' ○ ' + p.b + '，○ 里应该填什么？',
+          answer: p.answer
+        };
+      }
+    },
+    /* --- 求原来：逆向加法 --- */
+    {
+      kind: 'number',
+      build: function (max) {
+        const b = randInt(1, max - 1);
+        const c = randInt(1, max - b);
+        return {
+          text: '盘子里有一些饺子，小明吃了 ' + b + ' 个，还剩 ' + c +
+            ' 个。盘子里原来有多少个饺子？',
+          answer: b + c
+        };
+      }
+    },
+    /* --- 飞走：减法 --- */
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(2, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '树上有 ' + a + ' 只小鸟，飞走了 ' + b + ' 只。树上还剩多少只小鸟？',
+          answer: a - b
+        };
+      }
+    },
+    /* --- 求相差：比多 --- */
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(2, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '小明有 ' + a + ' 颗糖，小红有 ' + b + ' 颗糖。小明比小红多几颗糖？',
+          answer: a - b
+        };
+      }
+    },
+    /* --- 求另一部分 --- */
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(2, max);
+        const b = randInt(1, a - 1);
+        return {
+          text: '操场上有 ' + a + ' 个小朋友，其中男孩有 ' + b + ' 个。女孩有多少个？',
+          answer: a - b
+        };
+      }
+    },
+    /* --- 两种水果合并 --- */
+    {
+      kind: 'number',
+      build: function (max) {
+        const a = randInt(1, max - 1);
+        const b = randInt(1, max - a);
+        return {
+          text: '篮子里有 ' + a + ' 个苹果和 ' + b + ' 个橘子。一共有多少个水果？',
+          answer: a + b
+        };
+      }
+    },
+    /* --- 一下：两步加减（车上人数） --- */
+    {
+      kind: 'number',
+      levels: ['g1b'],
+      build: function (max) {
+        const a = randInt(10, max - 1);
+        const b = randInt(1, a - 1);
+        const left = a - b;
+        const c = randInt(1, max - left);
+        return {
+          text: '公交车上原来有 ' + a + ' 人，到站后下去了 ' + b + ' 人，又上来了 ' + c +
+            ' 人。现在车上有多少人？',
+          answer: left + c
+        };
+      }
+    },
+    /* --- 一下：排队人数 --- */
+    {
+      kind: 'number',
+      levels: ['g1b'],
+      build: function (max) {
+        const a = randInt(1, 9);
+        const b = randInt(1, Math.min(9, max - a - 1));
+        return {
+          text: '小朋友排队，小明前面有 ' + a + ' 人，后面有 ' + b +
+            ' 人。这一队一共有多少人？',
+          answer: a + b + 1
+        };
+      }
+    },
+    /* --- 一下：排除多余条件 --- */
+    {
+      kind: 'number',
+      levels: ['g1b'],
+      build: function (max) {
+        const a = randInt(3, max);
+        const c = randInt(1, a - 1);
+        const b = randInt(1, max);
+        return {
+          text: '桌上有 ' + a + ' 个苹果和 ' + b + ' 个梨，小明吃了 ' + c +
+            ' 个苹果。还剩几个苹果？',
+          answer: a - c
+        };
+      }
+    },
+    /* --- 班级人数比较 --- */
+    {
+      kind: 'compare',
+      build: function (max) {
+        const p = wordCmpPair(max);
+        return {
+          text: '一班有 ' + p.a + ' 人，二班有 ' + p.b + ' 人。比一比：' + p.a +
+            ' ○ ' + p.b + '，○ 里应该填什么？',
+          answer: p.answer
+        };
+      }
+    },
+    /* --- 看书页数比较 --- */
+    {
+      kind: 'compare',
+      build: function (max) {
+        const p = wordCmpPair(max);
+        return {
+          text: '小明今天看了 ' + p.a + ' 页书，小红看了 ' + p.b + ' 页。比一比：' + p.a +
+            ' ○ ' + p.b + '，○ 里应该填什么？',
+          answer: p.answer
+        };
+      }
+    }
+  ];
+
+  function generateWordQuestions(n) {
+    const level = wordLevel();
+    const max = level.max;
+    const tpls = WORD_TEMPLATES.filter(function (t) {
+      return !t.levels || t.levels.indexOf(level.key) !== -1;
+    });
+    const list = [];
+    const recent = [];
+    for (let i = 0; i < n; i++) {
+      let q, guard = 0;
+      do {
+        const tpl = pick(tpls);
+        q = tpl.build(max);
+        q.kind = tpl.kind;
+        guard++;
+      } while (guard < 30 && recent.indexOf(q.text) !== -1);
+      recent.push(q.text);
+      if (recent.length > 2) recent.shift();
+      list.push(q);
+    }
+    return list;
+  }
+
+  function startWord(questions, isReview) {
+    wordState.questions = questions;
+    wordState.current = 0;
+    wordState.records = [];
+    wordState.input = '';
+    wordState.answered = false;
+    wordState.reviewMode = !!isReview;
+    wordState.startTime = Date.now();
+
+    clearInterval(wordState.timerId);
+    $('#word-timer').textContent = '00:00';
+    wordState.timerId = setInterval(function () {
+      $('#word-timer').textContent =
+        formatTime(Math.floor((Date.now() - wordState.startTime) / 1000));
+    }, 1000);
+
+    showScreen('math-word-quiz');
+    renderWordQuestion();
+  }
+
+  function renderWordQuestion() {
+    const q = wordState.questions[wordState.current];
+    if (!q) { finishWord(); return; }
+
+    $('#word-index').textContent = wordState.current + 1;
+    $('#word-total').textContent = wordState.questions.length;
+    $('#word-progress-fill').style.width =
+      (wordState.current / wordState.questions.length) * 100 + '%';
+    $('#word-prompt').textContent = q.text;
+
+    wordState.input = '';
+    wordState.answered = false;
+    $('#word-answer-text').textContent = '?';
+    $('#word-feedback').textContent = '';
+    $('#word-feedback').className = 'feedback';
+    $('#word-answer-box').classList.remove('correct', 'wrong');
+
+    const isCmp = q.kind === 'compare';
+    $('#word-keypad').style.display = isCmp ? 'none' : 'grid';
+    $('#word-compare-keypad').style.display = isCmp ? 'grid' : 'none';
+  }
+
+  /* 结果展示时把比较符号换成全角，和键盘上一致 */
+  function wordAnsLabel(v) {
+    if (v === '>') return '＞';
+    if (v === '<') return '＜';
+    if (v === '=') return '＝';
+    return String(v);
+  }
+
+  function handleWordKey(key) {
+    if (wordState.answered) return;
+    const q = wordState.questions[wordState.current];
+    if (!q) return;
+
+    if (key === 'ok') { submitWord(); return; }
+
+    if (q.kind === 'compare') {
+      if (key === '>' || key === '<' || key === '=') {
+        wordState.input = key;
+        beep(720, 0.04);
+      }
+    } else if (key === 'back') {
+      wordState.input = wordState.input.slice(0, -1);
+    } else if (/^\d$/.test(key)) {
+      if (wordState.input.length >= MAX_DIGITS) return;
+      wordState.input += key;
+      beep(720, 0.04);
+    }
+
+    $('#word-answer-text').textContent = wordState.input || '?';
+  }
+
+  function submitWord() {
+    if (wordState.answered) return;
+    if (wordState.input === '') {
+      $('#word-feedback').textContent = '请先输入答案哦';
+      $('#word-feedback').className = 'feedback wrong';
+      return;
+    }
+
+    wordState.answered = true;
+    const q = wordState.questions[wordState.current];
+    const userAnswer = q.kind === 'compare'
+      ? wordState.input
+      : parseInt(wordState.input, 10);
+    const correct = userAnswer === q.answer;
+    wordState.records.push({ question: q, userAnswer: userAnswer, correct: correct });
+
+    const box = $('#word-answer-box');
+    if (correct) {
+      box.classList.add('correct');
+      $('#word-feedback').textContent = pick(PRAISES);
+      $('#word-feedback').className = 'feedback correct';
+      beep(660, 0.1);
+      setTimeout(function () { beep(880, 0.15); }, 110);
+    } else {
+      box.classList.add('wrong');
+      $('#word-feedback').textContent = '正确答案是 ' + wordAnsLabel(q.answer);
+      $('#word-feedback').className = 'feedback wrong';
+      beep(280, 0.25, 'square');
+    }
+
+    setTimeout(nextWordQuestion, correct ? 800 : 1800);
+  }
+
+  function nextWordQuestion() {
+    wordState.current++;
+    if (wordState.current >= wordState.questions.length) finishWord();
+    else renderWordQuestion();
+  }
+
+  function finishWord() {
+    clearInterval(wordState.timerId);
+
+    const total = wordState.records.length;
+    const correctCount = wordState.records.filter(function (r) { return r.correct; }).length;
+    const wrongs = wordState.records.filter(function (r) { return !r.correct; });
+    const elapsed = Math.floor((Date.now() - wordState.startTime) / 1000);
+    const rate = total ? Math.round((correctCount / total) * 100) : 0;
+
+    $('#word-result-title').textContent = wordState.reviewMode ? '错题重做完成' : '练习完成';
+    $('#word-result-emoji').textContent = rate === 100 ? '🎉' : rate >= 80 ? '👍' : '💪';
+    $('#word-result-score').textContent = correctCount;
+    $('#word-result-total').textContent = total;
+    $('#word-result-rate').textContent = rate + '%';
+    $('#word-result-time').textContent = formatTime(elapsed);
+
+    const list = $('#word-wrong-list');
+    list.innerHTML = '';
+    if (wrongs.length === 0) {
+      const ok = document.createElement('div');
+      ok.className = 'perfect';
+      ok.textContent = '全部答对，太厉害了！🎉';
+      list.appendChild(ok);
+    } else {
+      wrongs.forEach(function (w) {
+        const row = document.createElement('div');
+        row.className = 'wrong-item word-wrong';
+        const left = document.createElement('span');
+        left.className = 'q';
+        left.textContent = w.question.text;
+        const right = document.createElement('span');
+        right.className = 'your';
+        right.textContent = '正确答案 ' + wordAnsLabel(w.question.answer) +
+          '，你答 ' + wordAnsLabel(w.userAnswer);
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    const reviewBtn = $('#btn-word-review');
+    if (wrongs.length > 0) {
+      reviewBtn.style.display = 'block';
+      reviewBtn.onclick = function () {
+        startWord(wrongs.map(function (w) { return w.question; }), true);
+      };
+    } else {
+      reviewBtn.style.display = 'none';
+    }
+
+    showScreen('math-word-result');
+  }
+
+  /* =========================================================
      英语（听音选词）
      ========================================================= */
   const engState = {
@@ -1517,8 +2289,12 @@
      ========================================================= */
   /* 语文识字表见 cn-data.js（按「册 → 单元」分组，[汉字, 拼音, 笔画数]） */
 
+  /* 连线题一屏组数：4 组在 420×900 屏上刚好，5 组开始拥挤 */
+  const CN_LINK_GROUPS = 4;
+
   const cnState = {
     config: { type: 'pinyin', count: 20 },
+    link: null,
     books: new Set(['g1a']),
     units: new Set(),
     questions: [],
@@ -1579,8 +2355,35 @@
     return out;
   }
 
+  /* 连线题：一屏取 n 组「汉字 ↔ 拼音」，同屏内汉字与拼音都不重复，避免歧义 */
+  function cnLinkPairs(n) {
+    const pool = cnPool();
+    const out = [];
+    const usedC = {};
+    const usedP = {};
+    let guard = 0;
+    while (out.length < n && guard < 500) {
+      guard++;
+      const w = cnWord(pool[randInt(0, pool.length - 1)]);
+      if (usedC[w.c] || usedP[w.p]) continue;
+      usedC[w.c] = 1;
+      usedP[w.p] = 1;
+      out.push(w);
+    }
+    return out;
+  }
+
   function genCnQuestion(type) {
     const w = cnWord(pick(cnPool()));
+
+    if (type === 'link') {
+      const pairs = cnLinkPairs(CN_LINK_GROUPS);
+      return {
+        mode: 'link',
+        pairs: pairs,
+        text: pairs.map(function (x) { return x.c + ' ' + x.p; }).join('，')
+      };
+    }
 
     if (type === 'stroke') {
       return { mode: 'stroke', word: w, prompt: w.c, answer: w.s };
@@ -1647,17 +2450,23 @@
     $('#cn-answer-box').classList.remove('correct', 'wrong');
     $('#cn-answer-text').textContent = '?';
 
+    const isLink = q.mode === 'link';
+    const isChoice = q.mode === 'choice';
+
     const prompt = $('#cn-prompt');
-    prompt.textContent = q.prompt;
+    prompt.style.display = isLink ? 'none' : '';
+    prompt.textContent = q.prompt || '';
     prompt.className = 'cn-prompt' + (q.mode === 'choice' && q.kind === 'char' ? ' pinyin' : '');
 
     const choices = $('#cn-choices');
     choices.innerHTML = '';
-    const isChoice = q.mode === 'choice';
     choices.style.display = isChoice ? '' : 'none';
-    $('#cn-answer-box').style.display = isChoice ? 'none' : '';
-    $('#cn-keypad').style.display = isChoice ? 'none' : '';
+    $('#cn-answer-box').style.display = (isChoice || isLink) ? 'none' : '';
+    $('#cn-keypad').style.display = (isChoice || isLink) ? 'none' : '';
+    $('#cn-link').style.display = isLink ? 'grid' : 'none';
+    $('#cn-link-hint').style.display = isLink ? '' : 'none';
 
+    if (isLink) { renderCnLink(q); return; }
     if (!isChoice) return;
 
     q.options.forEach(function (opt) {
@@ -1670,7 +2479,133 @@
     });
   }
 
+  /* ---------- 连线题交互 ---------- */
+  function renderCnLink(q) {
+    const left = $('#cn-link-left');
+    const right = $('#cn-link-right');
+    left.innerHTML = '';
+    right.innerHTML = '';
+    $('#cn-link-lines').innerHTML = '';
+
+    cnState.link = { selected: null, matched: 0, wrong: false, total: q.pairs.length };
+
+    q.pairs.forEach(function (w) {
+      const btn = document.createElement('button');
+      btn.className = 'cn-link-item';
+      btn.textContent = w.c;
+      btn.dataset.p = w.p;
+      btn.addEventListener('click', function () { pickLinkLeft(btn); });
+      left.appendChild(btn);
+    });
+
+    shuffle(q.pairs.slice()).forEach(function (w) {
+      const btn = document.createElement('button');
+      btn.className = 'cn-link-item pinyin';
+      btn.textContent = w.p;
+      btn.dataset.p = w.p;
+      btn.addEventListener('click', function () { pickLinkRight(btn); });
+      right.appendChild(btn);
+    });
+  }
+
+  function pickLinkLeft(btn) {
+    if (cnState.answered || btn.classList.contains('matched')) return;
+    document.querySelectorAll('#cn-link-left .cn-link-item.sel').forEach(function (el) {
+      el.classList.remove('sel');
+    });
+    btn.classList.add('sel');
+    cnState.link.selected = btn;
+    beep(720, 0.04);
+  }
+
+  function pickLinkRight(btn) {
+    if (cnState.answered || btn.classList.contains('matched')) return;
+    const left = cnState.link.selected;
+    if (left && left.classList.contains('bad')) return;
+    if (!left) {
+      $('#cn-feedback').textContent = '先点左边的字，再点右边的拼音';
+      $('#cn-feedback').className = 'feedback';
+      return;
+    }
+
+    if (left.dataset.p === btn.dataset.p) {
+      left.classList.remove('sel');
+      left.classList.add('matched');
+      btn.classList.add('matched');
+      cnState.link.selected = null;
+      cnState.link.matched++;
+      drawLinkLines();
+      beep(660, 0.08);
+      if (cnState.link.matched >= cnState.link.total) finishLinkQuestion();
+    } else {
+      cnState.link.wrong = true;
+      left.classList.add('bad');
+      btn.classList.add('bad');
+      beep(280, 0.2, 'square');
+      setTimeout(function () {
+        left.classList.remove('bad', 'sel');
+        btn.classList.remove('bad');
+        cnState.link.selected = null;
+      }, 380);
+    }
+  }
+
+  /* 按已配对项的实际位置重绘连线 */
+  function drawLinkLines() {
+    const box = $('#cn-link');
+    const svg = $('#cn-link-lines');
+    if (!box || !svg) return;
+    const rect = box.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 ' + rect.width + ' ' + rect.height);
+    svg.innerHTML = '';
+
+    const rights = Array.prototype.slice.call(
+      document.querySelectorAll('#cn-link-right .cn-link-item.matched')
+    );
+
+    document.querySelectorAll('#cn-link-left .cn-link-item.matched').forEach(function (l) {
+      const target = rights.filter(function (r) { return r.dataset.p === l.dataset.p; })[0];
+      if (!target) return;
+      const lr = l.getBoundingClientRect();
+      const rr = target.getBoundingClientRect();
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', lr.right - rect.left);
+      line.setAttribute('y1', lr.top + lr.height / 2 - rect.top);
+      line.setAttribute('x2', rr.left - rect.left);
+      line.setAttribute('y2', rr.top + rr.height / 2 - rect.top);
+      svg.appendChild(line);
+    });
+  }
+
+  function finishLinkQuestion() {
+    if (cnState.answered) return;
+    cnState.answered = true;
+    const q = cnState.questions[cnState.current];
+    const correct = !cnState.link.wrong;
+    cnState.records.push({
+      question: q,
+      userAnswer: correct ? '全部连对' : '有连错',
+      correct: correct
+    });
+
+    if (correct) {
+      $('#cn-feedback').textContent = pick(PRAISES);
+      $('#cn-feedback').className = 'feedback correct';
+      beep(880, 0.15);
+    } else {
+      $('#cn-feedback').textContent = '有连错的，正确配对：' + q.text;
+      $('#cn-feedback').className = 'feedback wrong';
+    }
+    setTimeout(nextCn, correct ? 900 : 2400);
+  }
+
+  window.addEventListener('resize', function () {
+    const q = cnState.questions[cnState.current];
+    if (q && q.mode === 'link' && cnState.link) drawLinkLines();
+  });
+
   function cnFullAnswer(q) {
+    if (q.mode === 'link') return q.text;
     return q.word.c + ' ' + q.word.p + ' · ' + q.word.s + ' 画';
   }
 
@@ -1785,6 +2720,19 @@
         const q = r.question;
         const row = document.createElement('div');
         row.className = 'eng-wrong-item';
+
+        if (q.mode === 'link') {
+          const txt = document.createElement('span');
+          txt.className = 'cn-link-review';
+          txt.textContent = q.text;
+          const picked = document.createElement('span');
+          picked.className = 'picked';
+          picked.textContent = r.userAnswer;
+          row.appendChild(txt);
+          row.appendChild(picked);
+          list.appendChild(row);
+          return;
+        }
 
         const big = document.createElement('span');
         big.className = 'emoji';
@@ -1901,23 +2849,40 @@
   renderCnUnits();
 
   /* 语文事件绑定 */
+  /* 题数档位：连线题按「屏」计（一屏 4 组），其他题型按「题」计 */
+  function renderCnCounts() {
+    const box = $('#cn-count-options');
+    const isLink = cnState.config.type === 'link';
+    const opts = isLink ? [4, 6, 8] : [10, 20, 30];
+    if (opts.indexOf(cnState.config.count) < 0) {
+      cnState.config.count = isLink ? 4 : 20;
+    }
+    box.innerHTML = '';
+    opts.forEach(function (n) {
+      const btn = document.createElement('button');
+      btn.className = 'opt' + (n === cnState.config.count ? ' active' : '');
+      btn.dataset.count = n;
+      btn.textContent = isLink ? n + ' 屏' : n + ' 题';
+      btn.addEventListener('click', function () {
+        box.querySelectorAll('.opt').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        cnState.config.count = n;
+      });
+      box.appendChild(btn);
+    });
+  }
+
   document.querySelectorAll('#cn-type-options .opt').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('#cn-type-options .opt')
         .forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
       cnState.config.type = btn.dataset.type;
+      renderCnCounts();
     });
   });
 
-  document.querySelectorAll('#cn-count-options .opt').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('#cn-count-options .opt')
-        .forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      cnState.config.count = parseInt(btn.dataset.count, 10);
-    });
-  });
+  renderCnCounts();
 
   $('#btn-cn-start').addEventListener('click', function () {
     startCn(generateCnQuestions(cnState.config.count), false);
@@ -1942,6 +2907,257 @@
 
   $('#btn-cn-home').addEventListener('click', function () {
     clearInterval(cnState.timerId);
+    showScreen('home');
+  });
+
+  /* =========================================================
+     英语（看句选句：看中文 → 选英文 → 朗读）
+     ========================================================= */
+  const sentState = {
+    config: { book: 'g1a', count: 10 },
+    questions: [],
+    current: 0,
+    records: [],
+    answered: false,
+    startTime: 0,
+    timerId: null,
+    reviewMode: false,
+  };
+
+  function sentPool() {
+    const pool = EN_SENTENCES.filter(function (s) { return s.book === sentState.config.book; });
+    return pool.length >= 6 ? pool : EN_SENTENCES;
+  }
+
+  function genSentQuestion() {
+    const pool = sentPool();
+    const target = pick(pool);
+    const others = pool.filter(function (s) { return s.en !== target.en; });
+    const distractors = [];
+    let guard = 0;
+    while (distractors.length < 3 && guard < 200) {
+      guard++;
+      const d = pick(others);
+      if (distractors.indexOf(d) < 0) distractors.push(d);
+    }
+    return { target: target, options: shuffle([target].concat(distractors)) };
+  }
+
+  function generateSentQuestions(n) {
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      let q, guard = 0;
+      do {
+        q = genSentQuestion();
+        guard++;
+      } while (guard < 20 && list.length && q.target.en === list[list.length - 1].target.en);
+      list.push(q);
+    }
+    return list;
+  }
+
+  function startSent(questions, isReview) {
+    sentState.questions = questions;
+    sentState.current = 0;
+    sentState.records = [];
+    sentState.answered = false;
+    sentState.reviewMode = !!isReview;
+    sentState.startTime = Date.now();
+
+    clearInterval(sentState.timerId);
+    $('#sent-timer').textContent = '00:00';
+    sentState.timerId = setInterval(function () {
+      $('#sent-timer').textContent =
+        formatTime(Math.floor((Date.now() - sentState.startTime) / 1000));
+    }, 1000);
+
+    showScreen('english-sent-quiz');
+    renderSentQuestion();
+  }
+
+  function renderSentQuestion() {
+    const q = sentState.questions[sentState.current];
+    if (!q) { finishSent(); return; }
+
+    $('#sent-index').textContent = sentState.current + 1;
+    $('#sent-total').textContent = sentState.questions.length;
+    $('#sent-progress-fill').style.width =
+      (sentState.current / sentState.questions.length) * 100 + '%';
+    $('#sent-prompt').textContent = q.target.zh;
+    $('#sent-feedback').textContent = '';
+    $('#sent-feedback').className = 'feedback';
+    sentState.answered = false;
+
+    const box = $('#sent-options');
+    box.innerHTML = '';
+    q.options.forEach(function (s) {
+      const btn = document.createElement('button');
+      btn.className = 'sent-option';
+      btn.dataset.en = s.en;
+      btn.textContent = s.en;
+      btn.addEventListener('click', function () { answerSent(btn, s); });
+      box.appendChild(btn);
+    });
+  }
+
+  function answerSent(btn, chosen) {
+    if (sentState.answered) return;
+    sentState.answered = true;
+
+    const q = sentState.questions[sentState.current];
+    const correct = chosen.en === q.target.en;
+    sentState.records.push({ question: q, chosen: chosen, correct: correct });
+
+    if (correct) {
+      btn.classList.add('correct');
+      $('#sent-feedback').textContent = pick(PRAISES);
+      $('#sent-feedback').className = 'feedback correct';
+      beep(660, 0.1);
+      setTimeout(function () { beep(880, 0.15); }, 110);
+    } else {
+      btn.classList.add('wrong');
+      document.querySelectorAll('#sent-options .sent-option').forEach(function (el) {
+        if (el.dataset.en === q.target.en) el.classList.add('correct');
+      });
+      $('#sent-feedback').textContent = '正确句子：' + q.target.en;
+      $('#sent-feedback').className = 'feedback wrong';
+      beep(280, 0.25, 'square');
+    }
+
+    // 无论对错都朗读正确句子，读完再进下一题（避免固定延时把句子切断）
+    let moved = false;
+    const goNext = function () {
+      if (moved) return;
+      moved = true;
+      // 已经离开答题页（返回/重开）就不再推进
+      const scr = document.getElementById('screen-english-sent-quiz');
+      if (!scr || !scr.classList.contains('active')) return;
+      nextSent();
+    };
+    speakText(q.target.en, { rate: 0.86, onend: function () { setTimeout(goNext, 320); } });
+
+    // 兜底：语音不可用或 onend 不触发时按句子长度估算
+    const words = q.target.en.split(/\s+/).length;
+    setTimeout(goNext, Math.max(2800, 1200 + words * 430));
+  }
+
+  function nextSent() {
+    sentState.current++;
+    if (sentState.current >= sentState.questions.length) finishSent();
+    else renderSentQuestion();
+  }
+
+  function finishSent() {
+    clearInterval(sentState.timerId);
+
+    const total = sentState.records.length;
+    const correctCount = sentState.records.filter(function (r) { return r.correct; }).length;
+    const wrongs = sentState.records.filter(function (r) { return !r.correct; });
+    const elapsed = Math.floor((Date.now() - sentState.startTime) / 1000);
+    const rate = total ? Math.round((correctCount / total) * 100) : 0;
+
+    $('#sent-result-title').textContent = sentState.reviewMode ? '错题重做完成' : '练习完成';
+    $('#sent-result-emoji').textContent = rate === 100 ? '🎉' : rate >= 80 ? '👍' : '💪';
+    $('#sent-result-score').textContent = correctCount;
+    $('#sent-result-total').textContent = total;
+    $('#sent-result-rate').textContent = rate + '%';
+    $('#sent-result-time').textContent = formatTime(elapsed);
+
+    const list = $('#sent-wrong-list');
+    list.innerHTML = '';
+    if (wrongs.length === 0) {
+      const ok = document.createElement('div');
+      ok.className = 'perfect';
+      ok.textContent = '全部答对，太厉害了！🎉';
+      list.appendChild(ok);
+    } else {
+      wrongs.forEach(function (r) {
+        const row = document.createElement('div');
+        row.className = 'sent-wrong';
+
+        const zh = document.createElement('span');
+        zh.className = 'zh';
+        zh.textContent = r.question.target.zh;
+
+        const en = document.createElement('span');
+        en.className = 'en';
+        en.textContent = r.question.target.en;
+
+        row.appendChild(zh);
+        row.appendChild(en);
+        list.appendChild(row);
+      });
+    }
+
+    const reviewBtn = $('#btn-sent-review');
+    if (wrongs.length) {
+      reviewBtn.style.display = '';
+      reviewBtn.onclick = function () {
+        startSent(wrongs.map(function (r) { return r.question; }), true);
+      };
+    } else {
+      reviewBtn.style.display = 'none';
+    }
+
+    showScreen('english-sent-result');
+  }
+
+  /* 看句选句：配置与导航 */
+  function renderSentBooks() {
+    const box = $('#sent-book-options');
+    box.innerHTML = '';
+    GRADES.forEach(function (g) {
+      const btn = document.createElement('button');
+      btn.className = 'opt' + (sentState.config.book === g.key ? ' active' : '');
+      btn.dataset.book = g.key;
+      btn.textContent = g.name;
+      btn.addEventListener('click', function () {
+        sentState.config.book = g.key;
+        renderSentBooks();
+        updateSentHint();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function updateSentHint() {
+    $('#sent-range-hint').textContent = '本范围共 ' + sentPool().length + ' 个句子';
+  }
+
+  document.querySelectorAll('#sent-count-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#sent-count-options .opt')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      sentState.config.count = parseInt(btn.dataset.count, 10);
+    });
+  });
+
+  renderSentBooks();
+  updateSentHint();
+
+  $('#btn-sent-start').addEventListener('click', function () {
+    warmUpTTS();
+    startSent(generateSentQuestions(sentState.config.count), false);
+  });
+
+  $('#btn-sent-back').addEventListener('click', function () {
+    const inProgress = sentState.records.length > 0 &&
+      sentState.current < sentState.questions.length;
+    if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
+    clearInterval(sentState.timerId);
+    stopSpeak();
+    showScreen('english-sent-config');
+  });
+
+  $('#btn-sent-restart').addEventListener('click', function () {
+    warmUpTTS();
+    startSent(generateSentQuestions(sentState.config.count), false);
+  });
+
+  $('#btn-sent-home').addEventListener('click', function () {
+    clearInterval(sentState.timerId);
+    stopSpeak();
     showScreen('home');
   });
 
@@ -2108,6 +3324,54 @@
     showScreen('home');
   });
 
+  // 数学：应用题
+  document.querySelectorAll('#word-level-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#word-level-options .opt')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      wordState.config.level = btn.dataset.level;
+      $('#word-level-hint').textContent = wordLevel().hint;
+    });
+  });
+  $('#word-level-hint').textContent = wordLevel().hint;
+
+  document.querySelectorAll('#word-count-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#word-count-options .opt')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      wordState.config.count = parseInt(btn.dataset.count, 10);
+    });
+  });
+
+  $('#btn-word-start').addEventListener('click', function () {
+    startWord(generateWordQuestions(wordState.config.count), false);
+  });
+
+  ['#word-keypad', '#word-compare-keypad'].forEach(function (sel) {
+    document.querySelector(sel).addEventListener('click', function (e) {
+      const btn = e.target.closest('.key');
+      if (btn) handleWordKey(btn.dataset.key);
+    });
+  });
+
+  $('#btn-word-back').addEventListener('click', function () {
+    const inProgress = wordState.records.length > 0 &&
+      wordState.current < wordState.questions.length;
+    if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
+    clearInterval(wordState.timerId);
+    showScreen('math-word-config');
+  });
+
+  $('#btn-word-restart').addEventListener('click', function () {
+    startWord(generateWordQuestions(wordState.config.count), false);
+  });
+  $('#btn-word-home').addEventListener('click', function () {
+    clearInterval(wordState.timerId);
+    showScreen('home');
+  });
+
   // 英语：主题点读
   function renderReadTopics() {
     const box = $('#eng-read-topics');
@@ -2194,7 +3458,7 @@
   renderReadTopics();
 
   $('#btn-read-back').addEventListener('click', function () {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stopSpeak();
     showScreen('english-read-config');
   });
 
@@ -2286,7 +3550,7 @@
       engState.current < engState.questions.length;
     if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
     clearInterval(engState.timerId);
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stopSpeak();
     showScreen('english-listen-config');
   });
 
@@ -2296,7 +3560,7 @@
   });
   $('#btn-eng-home').addEventListener('click', function () {
     clearInterval(engState.timerId);
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stopSpeak();
     showScreen('home');
   });
 
