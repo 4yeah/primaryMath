@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-08 19:55">
+<meta name="app-build" content="12-08 19:56">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -1205,27 +1205,39 @@
     clearTimeout(speakTimer);
 
     const speakNow = function () {
-      try {
-        const u = new SpeechSynthesisUtterance(text);
-        const v = getBestEnglishVoice();
-        if (v) {
-          u.voice = v;
-          u.lang = v.lang;
-        } else {
-          u.lang = 'en-US';
-        }
-        u.rate = opts.rate || 0.92;
-        u.pitch = 1;
-        let fired = false;
-        const finish = function (ok) {
-          if (fired) return;
-          fired = true;
-          done(ok);
-        };
-        u.onend = function () { finish(true); };
-        u.onerror = function () { finish(false); };
-        window.speechSynthesis.speak(u);
-      } catch (e) { done(false); }
+      let fired = false;
+      const finish = function (ok) {
+        if (fired) return;
+        fired = true;
+        done(ok);
+      };
+
+      // 部分 Android 引擎在指定 voice 时会直接失败，去掉 voice 只用 lang 再试一次
+      let retried = false;
+      const start = function (useVoice) {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          if (useVoice) {
+            const v = getBestEnglishVoice();
+            if (v) {
+              u.voice = v;
+              u.lang = v.lang;
+            }
+          }
+          if (!u.lang) u.lang = 'en-US';
+          u.rate = opts.rate || 0.92;
+          u.pitch = 1;
+          u.onend = function () { finish(true); };
+          u.onerror = function (e) {
+            window.__ttsError = (e && e.error) || 'unknown';
+            if (!retried && useVoice) { retried = true; start(false); return; }
+            finish(false);
+          };
+          window.speechSynthesis.speak(u);
+        } catch (e) { finish(false); }
+      };
+
+      start(true);
     };
 
     const synth = window.speechSynthesis;

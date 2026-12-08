@@ -51,6 +51,11 @@
     log('语音总数: ' + vs.length);
     var en = vs.filter(function (v) { return /^en/i.test(v.lang); });
     log('英文语音数: ' + en.length);
+    if (vs.length === 0) {
+      log('⚠️ 系统没有任何 TTS 语音：Android 需在「设置 → 无障碍 → 文字转语音」里选一个引擎');
+    } else if (en.length === 0) {
+      log('⚠️ 没有英文语音：英文朗读会静默失败，需安装英文语音包（如 Google 文字转语音 + 英文数据）');
+    }
     en.forEach(function (v) {
       log('  ' + v.name + ' | ' + v.lang + ' | ' + (v.localService ? '本地' : '网络'));
     });
