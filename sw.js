@@ -1,9 +1,10 @@
 /* 口算小能手 Service Worker —— 离线缓存 */
-const CACHE_NAME = 'kousuan-v18';
+const CACHE_NAME = 'kousuan-v19';
 const ASSETS = [
   './',
   './index.html',
   './cn-data.js',
+  './en-data.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -54,7 +55,7 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigate = event.request.mode === 'navigate';
   // 页面与字表数据走网络优先，保证推送后能立刻拿到新内容
-  const isData = /\/cn-data\.js(\?|$)/.test(event.request.url);
+  const isData = /\/(cn|en)-data\.js(\?|$)/.test(event.request.url);
 
   if (isNavigate || isData) {
     event.respondWith(
