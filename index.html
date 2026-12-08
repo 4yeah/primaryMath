@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-07 21:12">
+<meta name="app-build" content="12-08 09:09">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -46,21 +46,22 @@
     letter-spacing: .5px; -webkit-user-select: none; user-select: none;
   }
 
-  .subject-grid { display: flex; gap: 14px; width: 100%; margin-top: 6px; }
+  .subject-grid { display: flex; gap: 10px; width: 100%; margin-top: 6px; }
   .subject-card {
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 26px 10px; background: #fff; border-radius: 20px;
+    padding: 22px 6px; background: #fff; border-radius: 20px;
     border: 2px solid #e6eff8; box-shadow: 0 6px 18px rgba(0,0,0,.06);
     transition: transform .1s;
   }
   .subject-card:active { transform: scale(.97); }
   .subject-card.english { border-color: #f7e7d3; }
-  .subject-icon { font-size: 46px; line-height: 1; }
+  .subject-card.chinese { border-color: #e3f0dd; }
+  .subject-icon { font-size: 40px; line-height: 1; }
   .subject-name { font-size: 22px; font-weight: 800; color: #2c3e50; }
   .subject-desc { font-size: 13px; color: #8a9aab; }
 
   /* ---------- 配置页 ---------- */
-  #screen-math-config, #screen-english, #screen-english-listen-config, #screen-english-read-config {
+  #screen-math-config, #screen-english, #screen-english-listen-config, #screen-english-read-config, #screen-chinese-config {
     height: 100vh; height: 100dvh;
     padding: 10px 20px 24px;
     overflow-y: auto; align-items: center;
@@ -119,7 +120,7 @@
   .btn-primary:active { transform: scale(.97); }
 
   /* ---------- 数学答题页 ---------- */
-  #screen-quiz {
+  #screen-quiz, #screen-cn-quiz {
     height: 100vh; height: 100dvh;
     padding: 10px 16px 0;
   }
@@ -281,7 +282,7 @@
   .read-hint { text-align: center; font-size: 13px; color: #8a9aab; padding: 8px 0 0; }
 
   /* ---------- 结果页 ---------- */
-  #screen-result, #screen-english-result {
+  #screen-result, #screen-english-result, #screen-cn-result {
     height: 100vh; height: 100dvh;
     padding: 24px 20px; overflow-y: auto;
     align-items: center; gap: 16px;
@@ -320,6 +321,26 @@
   .eng-wrong-item .zh { font-size: 13px; color: #8a9aab; font-weight: 500; margin-left: 4px; }
   .eng-wrong-item .picked { margin-left: auto; font-size: 13px; color: var(--red); font-weight: 500; }
 
+  /* ---------- 语文 ---------- */
+  .cn-prompt {
+    font-size: clamp(56px, 18vw, 92px); font-weight: 800; color: #22303f;
+    line-height: 1.2; letter-spacing: 2px;
+  }
+  .cn-prompt.pinyin { font-size: clamp(34px, 11vw, 58px); letter-spacing: 1px; color: #2c3e50; }
+  .cn-choices {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    width: 100%; max-width: 420px;
+  }
+  .cn-choice {
+    padding: 20px 8px; background: #fff; border: 2px solid #e2ebf5; border-radius: 16px;
+    font-size: clamp(26px, 8vw, 34px); font-weight: 700; color: #2c3e50;
+    line-height: 1.2; word-break: break-word; transition: all .12s;
+  }
+  .cn-choice.pinyin { font-size: clamp(19px, 5.6vw, 23px); letter-spacing: .5px; }
+  .cn-choice:active { transform: scale(.97); }
+  .cn-choice.correct { border-color: var(--green); background: #effcf2; color: var(--green); }
+  .cn-choice.wrong { border-color: var(--red); background: #fff0ef; color: var(--red); }
+
   .result-actions {
     display: flex; flex-direction: column; gap: 10px;
     width: 100%; max-width: 420px; margin-top: 8px; padding-bottom: 24px;
@@ -352,6 +373,11 @@
         <span class="subject-icon">🔤</span>
         <span class="subject-name">英语</span>
         <span class="subject-desc">听音选词</span>
+      </button>
+      <button class="subject-card chinese" data-go="chinese-config">
+        <span class="subject-icon">📖</span>
+        <span class="subject-name">语文</span>
+        <span class="subject-desc">拼音识字</span>
       </button>
     </div>
     <div id="sw-version" class="sw-version">SW 检测中…</div>
@@ -582,6 +608,102 @@
     <button id="btn-eng-review" class="btn-primary">错题重做</button>
     <button id="btn-eng-restart" class="btn-secondary">再来一次</button>
     <button id="btn-eng-home" class="btn-ghost">返回首页</button>
+  </div>
+</section>
+
+<!-- 语文：配置 -->
+<section id="screen-chinese-config" class="screen">
+  <div class="page-top"><button class="back-btn" data-go="home">← 首页</button></div>
+  <div class="config-content">
+    <div class="config-title">语文 · 拼音识字</div>
+    <div class="config-tip">选好就可以开始啦</div>
+
+    <div class="config-group">
+      <label>题型</label>
+      <div class="options" id="cn-type-options">
+        <button class="opt active" data-type="pinyin">看字选拼音</button>
+        <button class="opt" data-type="char">看拼音选字</button>
+        <button class="opt" data-type="stroke">数笔画</button>
+        <button class="opt" data-type="mix">混合</button>
+      </div>
+    </div>
+
+    <div class="config-group">
+      <label>题数</label>
+      <div class="options" id="cn-count-options">
+        <button class="opt" data-count="10">10 题</button>
+        <button class="opt active" data-count="20">20 题</button>
+        <button class="opt" data-count="30">30 题</button>
+      </div>
+    </div>
+
+    <button id="btn-cn-start" class="btn-primary">开始练习</button>
+  </div>
+</section>
+
+<!-- 语文答题页 -->
+<section id="screen-cn-quiz" class="screen">
+  <div class="quiz-top">
+    <button id="btn-cn-back" class="quiz-back">← 返回</button>
+    <span class="progress-text">第 <b id="cn-index">1</b> / <span id="cn-total">20</span> 题</span>
+    <span class="timer" id="cn-timer">00:00</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="cn-progress-fill"></div></div>
+
+  <div class="quiz-main">
+    <div class="cn-prompt" id="cn-prompt">花</div>
+    <div class="cn-choices" id="cn-choices"></div>
+    <div class="answer-box" id="cn-answer-box"><span id="cn-answer-text">?</span></div>
+    <div class="feedback" id="cn-feedback"></div>
+  </div>
+
+  <div class="keypad" id="cn-keypad">
+    <button class="key" data-key="1">1</button>
+    <button class="key" data-key="2">2</button>
+    <button class="key" data-key="3">3</button>
+    <button class="key" data-key="4">4</button>
+    <button class="key" data-key="5">5</button>
+    <button class="key" data-key="6">6</button>
+    <button class="key" data-key="7">7</button>
+    <button class="key" data-key="8">8</button>
+    <button class="key" data-key="9">9</button>
+    <button class="key backspace" data-key="back">⌫</button>
+    <button class="key" data-key="0">0</button>
+    <button class="key confirm" data-key="ok">✓</button>
+  </div>
+</section>
+
+<!-- 语文结果页 -->
+<section id="screen-cn-result" class="screen">
+  <div class="result-header">
+    <div class="result-emoji" id="cn-result-emoji">🎉</div>
+    <h2 id="cn-result-title">练习完成</h2>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat">
+      <div class="stat-value"><span id="cn-result-score">0</span><span class="stat-unit">/<span id="cn-result-total">20</span></span></div>
+      <div class="stat-label">答对题数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="cn-result-rate">0%</div>
+      <div class="stat-label">正确率</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="cn-result-time">00:00</div>
+      <div class="stat-label">用时</div>
+    </div>
+  </div>
+
+  <div class="wrong-section">
+    <div class="wrong-title">错题回顾</div>
+    <div id="cn-wrong-list" class="wrong-list"></div>
+  </div>
+
+  <div class="result-actions">
+    <button id="btn-cn-review" class="btn-primary">错题重做</button>
+    <button id="btn-cn-restart" class="btn-secondary">再来一次</button>
+    <button id="btn-cn-home" class="btn-ghost">返回首页</button>
   </div>
 </section>
 
@@ -1575,6 +1697,351 @@
   function makeEngQuestionFor(target) {
     return { target: target, options: buildOptions(target, getWordPool()) };
   }
+
+  /* =========================================================
+     语文（拼音识字）
+     ========================================================= */
+  /* 一年级上册识字表：[汉字, 拼音, 笔画数] */
+  const CN_WORDS = [
+    ['天', 'tiān', 4], ['地', 'dì', 6], ['人', 'rén', 2], ['你', 'nǐ', 7], ['我', 'wǒ', 7], ['他', 'tā', 5],
+    ['一', 'yī', 1], ['二', 'èr', 2], ['三', 'sān', 3], ['上', 'shàng', 3], ['下', 'xià', 3],
+    ['口', 'kǒu', 3], ['耳', 'ěr', 6], ['目', 'mù', 5], ['手', 'shǒu', 4], ['足', 'zú', 7], ['站', 'zhàn', 10], ['坐', 'zuò', 7],
+    ['日', 'rì', 4], ['月', 'yuè', 4], ['水', 'shuǐ', 4], ['火', 'huǒ', 4], ['山', 'shān', 3], ['石', 'shí', 5], ['田', 'tián', 5], ['禾', 'hé', 5],
+    ['对', 'duì', 5], ['云', 'yún', 4], ['雨', 'yǔ', 8], ['风', 'fēng', 4], ['花', 'huā', 7], ['鸟', 'niǎo', 5], ['虫', 'chóng', 6],
+    ['秋', 'qiū', 9], ['气', 'qì', 4], ['了', 'le', 2], ['树', 'shù', 9], ['叶', 'yè', 5], ['片', 'piàn', 4], ['大', 'dà', 3], ['飞', 'fēi', 3], ['会', 'huì', 6], ['个', 'gè', 3],
+    ['的', 'de', 8], ['船', 'chuán', 11], ['两', 'liǎng', 7], ['头', 'tóu', 5], ['在', 'zài', 6], ['里', 'lǐ', 7], ['看', 'kàn', 9], ['见', 'jiàn', 4], ['闪', 'shǎn', 5], ['星', 'xīng', 9],
+    ['江', 'jiāng', 6], ['南', 'nán', 9], ['可', 'kě', 5], ['采', 'cǎi', 8], ['莲', 'lián', 10], ['鱼', 'yú', 8], ['东', 'dōng', 5], ['西', 'xī', 6], ['北', 'běi', 5],
+    ['尖', 'jiān', 6], ['说', 'shuō', 9], ['春', 'chūn', 9], ['青', 'qīng', 8], ['蛙', 'wā', 12], ['夏', 'xià', 10], ['弯', 'wān', 9], ['就', 'jiù', 12], ['冬', 'dōng', 5],
+    ['远', 'yuǎn', 7], ['有', 'yǒu', 6], ['色', 'sè', 6], ['近', 'jìn', 7], ['听', 'tīng', 7], ['无', 'wú', 4], ['声', 'shēng', 7], ['去', 'qù', 5], ['还', 'hái', 7], ['来', 'lái', 7],
+    ['多', 'duō', 6], ['少', 'shǎo', 4], ['黄', 'huáng', 11], ['牛', 'niú', 4], ['只', 'zhī', 5], ['猫', 'māo', 11], ['边', 'biān', 5], ['鸭', 'yā', 10], ['苹', 'píng', 8], ['果', 'guǒ', 8], ['杏', 'xìng', 7], ['桃', 'táo', 10],
+    ['书', 'shū', 4], ['包', 'bāo', 5], ['尺', 'chǐ', 4], ['作', 'zuò', 7], ['业', 'yè', 5], ['本', 'běn', 5], ['笔', 'bǐ', 10], ['刀', 'dāo', 2], ['课', 'kè', 10], ['早', 'zǎo', 6], ['校', 'xiào', 10],
+    ['明', 'míng', 8], ['力', 'lì', 2], ['尘', 'chén', 6], ['从', 'cóng', 4], ['众', 'zhòng', 6], ['双', 'shuāng', 4], ['木', 'mù', 4], ['林', 'lín', 8], ['森', 'sēn', 12], ['条', 'tiáo', 7], ['心', 'xīn', 4],
+    ['升', 'shēng', 4], ['国', 'guó', 8], ['旗', 'qí', 14], ['中', 'zhōng', 4], ['红', 'hóng', 6], ['歌', 'gē', 14], ['起', 'qǐ', 10], ['立', 'lì', 5], ['美', 'měi', 9], ['丽', 'lì', 7],
+    ['影', 'yǐng', 15], ['前', 'qián', 9], ['后', 'hòu', 6], ['黑', 'hēi', 12], ['狗', 'gǒu', 8], ['左', 'zuǒ', 5], ['右', 'yòu', 5], ['它', 'tā', 5], ['好', 'hǎo', 6], ['朋', 'péng', 8], ['友', 'yǒu', 4],
+    ['比', 'bǐ', 4], ['尾', 'wěi', 7], ['巴', 'bā', 4], ['谁', 'shéi', 10], ['长', 'cháng', 4], ['短', 'duǎn', 12], ['把', 'bǎ', 7], ['伞', 'sǎn', 6], ['兔', 'tù', 8], ['最', 'zuì', 12], ['公', 'gōng', 4],
+    ['写', 'xiě', 5], ['诗', 'shī', 8], ['点', 'diǎn', 9], ['要', 'yào', 9], ['过', 'guò', 6], ['给', 'gěi', 9], ['当', 'dāng', 6], ['串', 'chuàn', 7], ['们', 'men', 5],
+    ['问', 'wèn', 6], ['半', 'bàn', 5], ['空', 'kōng', 8], ['出', 'chū', 5], ['到', 'dào', 8], ['方', 'fāng', 4], ['没', 'méi', 7], ['更', 'gèng', 7], ['绿', 'lǜ', 11],
+    ['睡', 'shuì', 13], ['那', 'nà', 6], ['海', 'hǎi', 10], ['真', 'zhēn', 10], ['老', 'lǎo', 6], ['师', 'shī', 6], ['吗', 'ma', 6], ['同', 'tóng', 6], ['学', 'xué', 8], ['什', 'shén', 4], ['才', 'cái', 3],
+    ['时', 'shí', 7], ['候', 'hòu', 10], ['觉', 'jué', 9], ['得', 'dé', 11], ['自', 'zì', 6], ['己', 'jǐ', 3], ['穿', 'chuān', 9], ['衣', 'yī', 6], ['服', 'fú', 8], ['快', 'kuài', 7],
+    ['白', 'bái', 5], ['又', 'yòu', 2], ['笑', 'xiào', 10], ['着', 'zhe', 11], ['向', 'xiàng', 6], ['和', 'hé', 8], ['贝', 'bèi', 4], ['娃', 'wá', 9], ['挂', 'guà', 9],
+    ['群', 'qún', 13], ['竹', 'zhú', 6], ['牙', 'yá', 4], ['用', 'yòng', 5], ['几', 'jǐ', 2], ['步', 'bù', 7], ['为', 'wéi', 4], ['参', 'cān', 8], ['加', 'jiā', 5], ['洞', 'dòng', 9],
+    ['办', 'bàn', 4], ['法', 'fǎ', 8], ['找', 'zhǎo', 7], ['进', 'jìn', 7], ['高', 'gāo', 10], ['许', 'xǔ', 6],
+    ['住', 'zhù', 7], ['孩', 'hái', 9], ['玩', 'wán', 8], ['吧', 'ba', 7], ['发', 'fā', 5], ['芽', 'yá', 7], ['爬', 'pá', 8], ['呀', 'ya', 7], ['久', 'jiǔ', 3], ['回', 'huí', 6], ['全', 'quán', 6]
+  ];
+
+  const cnState = {
+    config: { type: 'pinyin', count: 20 },
+    questions: [],
+    current: 0,
+    records: [],
+    input: '',
+    answered: false,
+    startTime: 0,
+    timerId: null,
+    reviewMode: false,
+  };
+
+  function cnWord(arr) { return { c: arr[0], p: arr[1], s: arr[2] }; }
+
+  /* 从字表里随机取 n 个不重复的字段值（用于干扰项） */
+  function cnDistinct(key, exclude, n) {
+    const out = [];
+    let guard = 0;
+    while (out.length < n && guard < 300) {
+      guard++;
+      const cand = CN_WORDS[randInt(0, CN_WORDS.length - 1)][key];
+      if (cand !== exclude && out.indexOf(cand) < 0) out.push(cand);
+    }
+    return out;
+  }
+
+  function genCnQuestion(type) {
+    const w = cnWord(pick(CN_WORDS));
+
+    if (type === 'stroke') {
+      return { mode: 'stroke', word: w, prompt: w.c, answer: w.s };
+    }
+
+    if (type === 'pinyin') {
+      return {
+        mode: 'choice', kind: 'pinyin', word: w,
+        prompt: w.c, answer: w.p,
+        options: shuffle([w.p].concat(cnDistinct(1, w.p, 3)))
+      };
+    }
+
+    return {
+      mode: 'choice', kind: 'char', word: w,
+      prompt: w.p, answer: w.c,
+      options: shuffle([w.c].concat(cnDistinct(0, w.c, 3)))
+    };
+  }
+
+  function generateCnQuestions(n) {
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      let type = cnState.config.type;
+      if (type === 'mix') type = pick(['pinyin', 'char', 'stroke']);
+      list.push(genCnQuestion(type));
+    }
+    return list;
+  }
+
+  function startCn(questions, isReview) {
+    cnState.questions = questions;
+    cnState.current = 0;
+    cnState.records = [];
+    cnState.input = '';
+    cnState.answered = false;
+    cnState.reviewMode = !!isReview;
+    cnState.startTime = Date.now();
+
+    clearInterval(cnState.timerId);
+    $('#cn-timer').textContent = '00:00';
+    cnState.timerId = setInterval(function () {
+      $('#cn-timer').textContent =
+        formatTime(Math.floor((Date.now() - cnState.startTime) / 1000));
+    }, 1000);
+
+    showScreen('cn-quiz');
+    renderCnQuestion();
+  }
+
+  function renderCnQuestion() {
+    const q = cnState.questions[cnState.current];
+    if (!q) { finishCn(); return; }
+
+    $('#cn-index').textContent = cnState.current + 1;
+    $('#cn-total').textContent = cnState.questions.length;
+    $('#cn-progress-fill').style.width =
+      (cnState.current / cnState.questions.length) * 100 + '%';
+
+    cnState.input = '';
+    cnState.answered = false;
+    $('#cn-feedback').textContent = '';
+    $('#cn-feedback').className = 'feedback';
+    $('#cn-answer-box').classList.remove('correct', 'wrong');
+    $('#cn-answer-text').textContent = '?';
+
+    const prompt = $('#cn-prompt');
+    prompt.textContent = q.prompt;
+    prompt.className = 'cn-prompt' + (q.mode === 'choice' && q.kind === 'char' ? ' pinyin' : '');
+
+    const choices = $('#cn-choices');
+    choices.innerHTML = '';
+    const isChoice = q.mode === 'choice';
+    choices.style.display = isChoice ? '' : 'none';
+    $('#cn-answer-box').style.display = isChoice ? 'none' : '';
+    $('#cn-keypad').style.display = isChoice ? 'none' : '';
+
+    if (!isChoice) return;
+
+    q.options.forEach(function (opt) {
+      const btn = document.createElement('button');
+      btn.className = 'cn-choice' + (q.kind === 'pinyin' ? ' pinyin' : '');
+      btn.textContent = opt;
+      btn.dataset.value = opt;
+      btn.addEventListener('click', function () { answerCnChoice(btn, opt); });
+      choices.appendChild(btn);
+    });
+  }
+
+  function cnFullAnswer(q) {
+    return q.word.c + ' ' + q.word.p + ' · ' + q.word.s + ' 画';
+  }
+
+  function answerCnChoice(btn, value) {
+    if (cnState.answered) return;
+    cnState.answered = true;
+
+    const q = cnState.questions[cnState.current];
+    const correct = value === q.answer;
+    cnState.records.push({ question: q, userAnswer: value, correct: correct });
+
+    if (correct) {
+      btn.classList.add('correct');
+      $('#cn-feedback').textContent = pick(PRAISES);
+      $('#cn-feedback').className = 'feedback correct';
+      beep(660, 0.1);
+      setTimeout(function () { beep(880, 0.15); }, 110);
+    } else {
+      btn.classList.add('wrong');
+      document.querySelectorAll('#cn-choices .cn-choice').forEach(function (el) {
+        if (el.dataset.value === q.answer) el.classList.add('correct');
+      });
+      $('#cn-feedback').textContent = '正确答案：' + q.answer + '（' + cnFullAnswer(q) + '）';
+      $('#cn-feedback').className = 'feedback wrong';
+      beep(280, 0.25, 'square');
+    }
+
+    setTimeout(nextCn, correct ? 700 : 1600);
+  }
+
+  function handleCnKey(key) {
+    if (cnState.answered) return;
+
+    if (key === 'back') {
+      cnState.input = cnState.input.slice(0, -1);
+    } else if (key === 'ok') {
+      submitCnStroke();
+      return;
+    } else if (/^\d$/.test(key)) {
+      if (cnState.input.length >= 3) return;
+      cnState.input += key;
+      beep(720, 0.04);
+    }
+    $('#cn-answer-text').textContent = cnState.input || '?';
+  }
+
+  function submitCnStroke() {
+    if (cnState.answered) return;
+    if (cnState.input === '') {
+      $('#cn-feedback').textContent = '请先输入答案哦';
+      $('#cn-feedback').className = 'feedback wrong';
+      return;
+    }
+
+    cnState.answered = true;
+    const q = cnState.questions[cnState.current];
+    const value = parseInt(cnState.input, 10);
+    const correct = value === q.answer;
+    cnState.records.push({ question: q, userAnswer: value, correct: correct });
+
+    const box = $('#cn-answer-box');
+    if (correct) {
+      box.classList.add('correct');
+      $('#cn-feedback').textContent = pick(PRAISES);
+      $('#cn-feedback').className = 'feedback correct';
+      beep(660, 0.1);
+      setTimeout(function () { beep(880, 0.15); }, 110);
+    } else {
+      box.classList.add('wrong');
+      $('#cn-feedback').textContent = '正确答案：' + q.answer + ' 画（' + q.word.c + ' ' + q.word.p + '）';
+      $('#cn-feedback').className = 'feedback wrong';
+      beep(280, 0.25, 'square');
+    }
+
+    setTimeout(nextCn, correct ? 700 : 1400);
+  }
+
+  function nextCn() {
+    cnState.current++;
+    if (cnState.current >= cnState.questions.length) {
+      finishCn();
+    } else {
+      renderCnQuestion();
+    }
+  }
+
+  function finishCn() {
+    clearInterval(cnState.timerId);
+
+    const total = cnState.records.length;
+    const correctCount = cnState.records.filter(function (r) { return r.correct; }).length;
+    const wrongs = cnState.records.filter(function (r) { return !r.correct; });
+    const elapsed = Math.floor((Date.now() - cnState.startTime) / 1000);
+    const rate = total ? Math.round((correctCount / total) * 100) : 0;
+
+    $('#cn-result-title').textContent = cnState.reviewMode ? '错题重做完成' : '练习完成';
+    $('#cn-result-emoji').textContent = rate === 100 ? '🎉' : rate >= 80 ? '👍' : '💪';
+    $('#cn-result-score').textContent = correctCount;
+    $('#cn-result-total').textContent = total;
+    $('#cn-result-rate').textContent = rate + '%';
+    $('#cn-result-time').textContent = formatTime(elapsed);
+
+    const list = $('#cn-wrong-list');
+    list.innerHTML = '';
+    if (wrongs.length === 0) {
+      const ok = document.createElement('div');
+      ok.className = 'perfect';
+      ok.textContent = '全部答对，太厉害了！🎉';
+      list.appendChild(ok);
+    } else {
+      wrongs.forEach(function (r) {
+        const q = r.question;
+        const row = document.createElement('div');
+        row.className = 'eng-wrong-item';
+
+        const big = document.createElement('span');
+        big.className = 'emoji';
+        big.textContent = q.word.c;
+
+        const py = document.createElement('span');
+        py.textContent = q.word.p;
+
+        const sz = document.createElement('span');
+        sz.className = 'zh';
+        sz.textContent = q.word.s + ' 画';
+
+        const picked = document.createElement('span');
+        picked.className = 'picked';
+        picked.textContent = '你答 ' + r.userAnswer;
+
+        row.appendChild(big);
+        row.appendChild(py);
+        row.appendChild(sz);
+        row.appendChild(picked);
+        list.appendChild(row);
+      });
+    }
+
+    const reviewBtn = $('#btn-cn-review');
+    if (wrongs.length) {
+      reviewBtn.style.display = '';
+      reviewBtn.onclick = function () {
+        startCn(wrongs.map(function (r) { return r.question; }), true);
+      };
+    } else {
+      reviewBtn.style.display = 'none';
+    }
+
+    showScreen('cn-result');
+  }
+
+  /* 语文事件绑定 */
+  document.querySelectorAll('#cn-type-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#cn-type-options .opt')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      cnState.config.type = btn.dataset.type;
+    });
+  });
+
+  document.querySelectorAll('#cn-count-options .opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#cn-count-options .opt')
+        .forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      cnState.config.count = parseInt(btn.dataset.count, 10);
+    });
+  });
+
+  $('#btn-cn-start').addEventListener('click', function () {
+    startCn(generateCnQuestions(cnState.config.count), false);
+  });
+
+  $('#cn-keypad').addEventListener('click', function (e) {
+    const btn = e.target.closest('.key');
+    if (btn) handleCnKey(btn.dataset.key);
+  });
+
+  $('#btn-cn-back').addEventListener('click', function () {
+    const inProgress = cnState.records.length > 0 &&
+      cnState.current < cnState.questions.length;
+    if (inProgress && !window.confirm('中途返回，当前进度不会保存，确定吗？')) return;
+    clearInterval(cnState.timerId);
+    showScreen('chinese-config');
+  });
+
+  $('#btn-cn-restart').addEventListener('click', function () {
+    startCn(generateCnQuestions(cnState.config.count), false);
+  });
+
+  $('#btn-cn-home').addEventListener('click', function () {
+    clearInterval(cnState.timerId);
+    showScreen('home');
+  });
 
   /* =========================================================
      导航与事件
