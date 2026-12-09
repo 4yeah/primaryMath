@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-09 21:56">
+<meta name="app-build" content="12-09 22:09">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -77,6 +77,7 @@
   .config-title { font-size: 24px; font-weight: 800; text-align: center; }
   .config-tip { font-size: 14px; color: #8a9aab; text-align: center; margin: 6px 0 22px; }
   .topic-hint { font-size: 13px; color: #8a9aab; margin-top: 8px; }
+  .topic-hint.warn { color: #e5484d; }
   #screen-english-listen-config .config-content,
   #screen-english-read-config .config-content { justify-content: flex-start; padding-top: 8px; }
   #screen-english-listen-config .config-tip,
@@ -2360,6 +2361,12 @@
     return book.units.map(function (u) { return book.key + '-' + u.key; });
   }
 
+  /* 默认只选中该册的第一个单元：单元是多选，全选时「点一下某单元」实际是取消它，容易误操作 */
+  function cnAddFirstUnit(book) {
+    if (!book || !book.units.length) return;
+    cnState.units.add(book.key + '-' + book.units[0].key);
+  }
+
   /* 当前所选范围内的字（同一汉字只保留一次） */
   function cnPool() {
     const seen = {};
@@ -2875,6 +2882,13 @@
   }
 
   function updateCnHint() {
+    const hint = $('#cn-range-hint');
+    if (!cnState.units.size) {
+      hint.textContent = '请至少选择一个单元';
+      hint.classList.add('warn');
+      return;
+    }
+    hint.classList.remove('warn');
     // 只选一个单元时，顺便把该单元的课文名显示出来，方便对照教材
     const picked = [];
     CN_BOOKS.forEach(function (b) {
@@ -2885,7 +2899,7 @@
       });
     });
     const tail = picked.length === 1 ? ' · ' + picked[0] : '';
-    $('#cn-range-hint').textContent = '当前范围共 ' + cnPool().length + ' 个字' + tail;
+    hint.textContent = '当前范围共 ' + cnPool().length + ' 个字' + tail;
   }
 
   function toggleCnBook(book) {
@@ -2895,7 +2909,7 @@
       cnUnitKeys(book).forEach(function (k) { cnState.units.delete(k); });
     } else {
       cnState.books.add(book.key);
-      cnUnitKeys(book).forEach(function (k) { cnState.units.add(k); });
+      cnAddFirstUnit(book);  // 与首次进入一致：只选中该册第一个单元
     }
     renderCnBooks();
     renderCnUnits();
@@ -2904,15 +2918,14 @@
   function toggleCnUnit(book, unit) {
     const key = book.key + '-' + unit.key;
     if (cnState.units.has(key)) {
-      cnState.units.delete(key);
-      if (!cnState.units.size) cnState.units.add(key);  // 至少保留一个单元
+      cnState.units.delete(key);  // 允许清空，改由提示条与开始按钮拦截
     } else {
       cnState.units.add(key);
     }
     renderCnUnits();
   }
 
-  cnUnitKeys(CN_BOOKS[0]).forEach(function (k) { cnState.units.add(k); });
+  cnAddFirstUnit(CN_BOOKS[0]);
   renderCnBooks();
   renderCnUnits();
 
@@ -2953,6 +2966,7 @@
   renderCnCounts();
 
   $('#btn-cn-start').addEventListener('click', function () {
+    if (!cnState.units.size) { updateCnHint(); return; }  // 未选单元时不出题
     startCn(generateCnQuestions(cnState.config.count), false);
   });
 
