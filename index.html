@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="学习小能手">
 <meta name="theme-color" content="#4a90d9">
-<meta name="app-build" content="12-08 20:03">
+<meta name="app-build" content="12-09 21:56">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -389,7 +389,18 @@
   #cn-book-options .opt { flex: 1 1 calc(50% - 4px); }
   #cn-unit-options { flex-direction: column; gap: 8px; }
   #cn-unit-options .options { width: 100%; }
-  #cn-unit-options .options .opt { flex: 0 0 calc(25% - 6px); min-width: 0; font-size: 14px; padding: 11px 4px; }
+  #cn-unit-options .options .opt {
+    flex: 0 0 calc(25% - 6px);
+    min-width: 0;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.25;
+    padding: 8px 4px;
+  }
 
   /* ---------- 英语：看句选句 ---------- */
   #screen-english-sent-quiz {
@@ -2407,11 +2418,11 @@
     return out;
   }
 
-  function genCnQuestion(type) {
+  function genCnQuestion(type, groups) {
     const w = cnWord(pick(cnPool()));
 
     if (type === 'link') {
-      const pairs = cnLinkPairs(CN_LINK_GROUPS);
+      const pairs = cnLinkPairs(groups || CN_LINK_GROUPS);
       return {
         mode: 'link',
         pairs: pairs,
@@ -2440,10 +2451,23 @@
 
   function generateCnQuestions(n) {
     const list = [];
+    const type = cnState.config.type;
+
+    // 连线题：n 是总组数，按每屏 CN_LINK_GROUPS 组拆成多屏（最后一屏可不满）
+    if (type === 'link') {
+      let left = n;
+      while (left > 0) {
+        const take = Math.min(CN_LINK_GROUPS, left);
+        list.push(genCnQuestion('link', take));
+        left -= take;
+      }
+      return list;
+    }
+
     for (let i = 0; i < n; i++) {
-      let type = cnState.config.type;
-      if (type === 'mix') type = pick(['pinyin', 'char', 'stroke']);
-      list.push(genCnQuestion(type));
+      let t = type;
+      if (t === 'mix') t = pick(['pinyin', 'char', 'stroke', 'link']);
+      list.push(genCnQuestion(t));
     }
     return list;
   }
@@ -2851,7 +2875,17 @@
   }
 
   function updateCnHint() {
-    $('#cn-range-hint').textContent = '当前范围共 ' + cnPool().length + ' 个字';
+    // 只选一个单元时，顺便把该单元的课文名显示出来，方便对照教材
+    const picked = [];
+    CN_BOOKS.forEach(function (b) {
+      if (!cnState.books.has(b.key)) return;
+      b.units.forEach(function (u) {
+        if (!cnState.units.has(b.key + '-' + u.key)) return;
+        if (u.desc) picked.push(u.desc);
+      });
+    });
+    const tail = picked.length === 1 ? ' · ' + picked[0] : '';
+    $('#cn-range-hint').textContent = '当前范围共 ' + cnPool().length + ' 个字' + tail;
   }
 
   function toggleCnBook(book) {
@@ -2883,20 +2917,20 @@
   renderCnUnits();
 
   /* 语文事件绑定 */
-  /* 题数档位：连线题按「屏」计（一屏 4 组），其他题型按「题」计 */
+  /* 题数档位：统一 10/20/30；连线题按「组」计，每屏 4 组，自动分屏 */
   function renderCnCounts() {
     const box = $('#cn-count-options');
     const isLink = cnState.config.type === 'link';
-    const opts = isLink ? [4, 6, 8] : [10, 20, 30];
+    const opts = [10, 20, 30];
     if (opts.indexOf(cnState.config.count) < 0) {
-      cnState.config.count = isLink ? 4 : 20;
+      cnState.config.count = 20;
     }
     box.innerHTML = '';
     opts.forEach(function (n) {
       const btn = document.createElement('button');
       btn.className = 'opt' + (n === cnState.config.count ? ' active' : '');
       btn.dataset.count = n;
-      btn.textContent = isLink ? n + ' 屏' : n + ' 题';
+      btn.textContent = isLink ? n + ' 组' : n + ' 题';
       btn.addEventListener('click', function () {
         box.querySelectorAll('.opt').forEach(function (b) { b.classList.remove('active'); });
         btn.classList.add('active');
